@@ -8,6 +8,9 @@ static class RoutingConfig {
     public static Dictionary<string,object> D(params object[] pairs) {
         var result=new Dictionary<string,object>();for(int i=0;i<pairs.Length;i+=2)result.Add((string)pairs[i],pairs[i+1]);return result;
     }
+    // Windows can keep a stopped adapter registered for a while, so a fixed name can make the next
+    // start fail with "file already exists". NetworkRoutes relies on the NiyazisugarProxy prefix.
+    public static string AdapterName() {return "NiyazisugarProxy-"+Guid.NewGuid().ToString("N").Substring(0,8);}
     public static string ValidateFallback(string value) {
         if(String.IsNullOrWhiteSpace(value))return null;
         IPAddress ip;
@@ -36,7 +39,7 @@ static class RoutingConfig {
         if(SharedIP(clients))rules.Add(D("ip_cidr",new string[]{ValidateFallback(clients[0].IP)},"network","tcp","action","reject"));
         else foreach(var c in clients){string cidr=ValidateFallback(c.IP);if(cidr!=null)rules.Add(D("ip_cidr",new string[]{cidr},"network","tcp","action","route","outbound",c.Tag));}
         return D("log",D("level","info","timestamp",true),
-          "inbounds",new object[]{D("type","tun","tag","metin-tun","interface_name","NiyazisugarProxy","address",new string[]{"172.28.250.1/30"},"mtu",1500,"auto_route",true,"strict_route",true,"stack","mixed","dns_mode","hijack")},
+          "inbounds",new object[]{D("type","tun","tag","metin-tun","interface_name",AdapterName(),"address",new string[]{"172.28.250.1/30"},"mtu",1500,"auto_route",true,"strict_route",true,"stack","mixed","dns_mode","hijack")},
           "dns",D("servers",new object[]{D("type","https","tag","direct-dns","server","1.1.1.1","server_port",443,"path","/dns-query","tls",D("enabled",true,"server_name","cloudflare-dns.com"),"detour","direct")},"final","direct-dns","strategy","ipv4_only"),
           "outbounds",outbounds.ToArray(),
           "route",D("default_interface",iface,"find_process",true,"rules",rules.ToArray(),"final","direct"));

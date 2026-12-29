@@ -77,8 +77,9 @@ class PremiumBrand : Control {
 
 }
 class PremiumBadge : Label {
+    public string Symbol="help";
     public PremiumBadge(){DoubleBuffered=true;}
-    protected override void OnPaint(PaintEventArgs e){e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;using(var shape=RoundedPanel.Shape(ClientRectangle,10))using(var brush=new SolidBrush(Color.FromArgb(45,36,18)))using(var pen=new Pen(Palette.Tint(Palette.Field,Palette.Gold,.55f))){e.Graphics.FillPath(brush,shape);e.Graphics.DrawPath(pen,shape);}int icon=Math.Max(10,Height/2),inset=Math.Max(6,Height*14/45);Symbols.Draw(e.Graphics,"help",new RectangleF(inset,(Height-icon)/2,icon,icon),Palette.Gold);TextRenderer.DrawText(e.Graphics,Text,Font,new Rectangle(icon+inset*2,0,Math.Max(1,Width-icon-inset*2-3),Height),Palette.Gold,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding);}
+    protected override void OnPaint(PaintEventArgs e){e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;using(var shape=RoundedPanel.Shape(ClientRectangle,10))using(var brush=new SolidBrush(BackColor))using(var pen=new Pen(Palette.Tint(Palette.Field,ForeColor,.55f))){e.Graphics.Clear(Parent==null?Palette.Card:Parent.BackColor);e.Graphics.FillPath(brush,shape);e.Graphics.DrawPath(pen,shape);}int icon=Math.Max(10,Height/2),inset=Math.Max(6,Height*14/45);Symbols.Draw(e.Graphics,Symbol,new RectangleF(inset,(Height-icon)/2,icon,icon),ForeColor);TextRenderer.DrawText(e.Graphics,Text,Font,new Rectangle(icon+inset*2,0,Math.Max(1,Width-icon-inset*2-3),Height),ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding);}
 }
 
 class PremiumHelpLabel : Label {

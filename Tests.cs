@@ -10,6 +10,21 @@ class Tests {
             {"assets",new object[]{new Dictionary<string,object>{{"name","NiyazisugarProxy.exe"},{"browser_download_url",url},{"digest",digest}}}}
         });
     }
+    static void AdapterNames() {
+        Func<string> name=delegate{return (string)((Dictionary<string,object>)((object[])RoutingConfig.Build(new ProxyItem{Host="192.0.2.1",Port=1080,User="",Password=""},"Ethernet",new string[]{"^x$"},"")["inbounds"])[0])["interface_name"];};
+        string first=name(),second=name();Assert(first!=second&&first.StartsWith("NiyazisugarProxy-")&&second.StartsWith("NiyazisugarProxy-"));
+        Console.WriteLine("Unique tunnel adapter name test passed.");
+    }
+    static void ProxyFormats() {
+        Action<string,string,int,string,string> check=delegate(string text,string host,int port,string user,string password){var p=ProxyItem.Parse(text);if(p.Host!=host||p.Port!=port||p.User!=user||p.Password!=password)throw new Exception("Proxy format: "+text);};
+        check("192.0.2.1:1080","192.0.2.1",1080,"","");check(" 192.0.2.1:1080:user:pa:ss ","192.0.2.1",1080,"user","pa:ss");check("192.0.2.1:1080:user:p@ss","192.0.2.1",1080,"user","p@ss");
+        check("socks5://user:pa:ss@proxy.example.com:9000/","proxy.example.com",9000,"user","pa:ss");check("proxy.example.com:9000:user:pass","proxy.example.com",9000,"user","pass");
+        foreach(string bad in new string[]{"","192.0.2.1","999.1.1.1:80","1.2.3:80","192.0.2.1:0","192.0.2.1:65536","192.0.2.1:80:user","http://192.0.2.1:80","bad host.com:80"})Reject(delegate{ProxyItem.Parse(bad);});
+        var rejected=new List<int>();var list=ProxyItem.ParseList(new string[]{"# list","192.0.2.1:1080","broken","","192.0.2.2:1080:u:p"},rejected);Assert(list.Count==2&&rejected.Count==1&&rejected[0]==3);
+        Assert(MainForm.TrafficState(false,true,new RelayStats())=="waiting"&&MainForm.TrafficState(false,true,new RelayStats{Open=1})=="waiting"&&MainForm.TrafficState(false,true,new RelayStats{Verified=1,LastError="x"})=="verified"&&MainForm.TrafficState(false,true,new RelayStats{LastError="x"})=="error"&&MainForm.TrafficState(false,false,new RelayStats{Verified=1})=="off");
+        var errors=new LogBook();errors.Add(LogBook.Line("ERROR","deneme"));Assert(errors.Snapshot()[0].Level=="HATA"&&errors.Snapshot()[0].Message=="deneme");
+        Console.WriteLine("Proxy formats, tolerant list import, status and log severity tests passed.");
+    }
     static void Reject(Action action) {try {action();}catch(Exception){return;}throw new Exception("Expected rejection");}
     static System.Windows.Forms.Button FindButton(System.Windows.Forms.Control root,string text){foreach(System.Windows.Forms.Control c in root.Controls){var b=c as System.Windows.Forms.Button;if(b!=null&&b.Text==text)return b;var result=FindButton(c,text);if(result!=null)return result;}return null;}
     static System.Windows.Forms.ComboBox FindTheme(System.Windows.Forms.Control root){foreach(System.Windows.Forms.Control c in root.Controls){var b=c as System.Windows.Forms.ComboBox;if(b!=null&&b.Items.Contains("Karanlık"))return b;var result=FindTheme(c);if(result!=null)return result;}return null;}
@@ -63,7 +78,7 @@ class Tests {
                 File.WriteAllText(vaultFile,"corrupted");Reject(delegate{ProxyVault.LoadFrom(vaultFile);});Assert(File.ReadAllText(vaultFile)=="corrupted");
                 Console.WriteLine("DPAPI proxy list persistence, selected proxy restoration and encrypted-file tests passed.");
             }finally{if(Directory.Exists(vaultDir))Directory.Delete(vaultDir,true);}
-            RelayTests.Run();
+            RelayTests.Run();RelayTests.RunReliability();ProxyFormats();AdapterNames();
             string prefDir=Path.Combine(Path.GetTempPath(),"PreferencesTest-"+Guid.NewGuid().ToString("N"));
             try {
                 var pref=new AppPreferences();pref.PutServer("Test server","203.0.113.5");pref.PutServer("TEST SERVER","203.0.113.6");

@@ -70,3 +70,21 @@ The native .NET Framework WinForms interface implements the approved connection,
 The interface exposes one client. Existing first-client selection, server profiles, encrypted proxy list, window size and settings paths remain compatible; obsolete second-client data is retained in the existing data format but cannot start a second client. Proxy motor, local logs, bounded engine log queue, async bridge forwarding and IPv4/self-loop protections are preserved. The status card explicitly distinguishes engine readiness from unverified game proxy use and never reports a successful game connection based only on engine startup.
 
 Logs use a 1500-entry bounded virtual table with search, severity filtering, automatic scrolling, expandable details, copy-visible and view-only pause/resume. Pausing the view freezes a bounded snapshot while connection handling and local file logging continue. Narrow windows use vertical stacking and scrolling to avoid clipping. Per-monitor DPI awareness and layout scaling are enabled. No animation/render loop is used.
+
+## v1.5.0 — bridge reliability and verified status
+
+The TCP bridge is rewritten as fully asynchronous code. Stalled peers no longer occupy worker threads (previously about 150 idle local connections blocked new sessions for more than 20 seconds), half-closed sessions deliver their remaining data, and TCP_NODELAY and keep-alive are enabled.
+
+The status card reports what the bridge has carried. "Proxy aktif" requires an open session that has received data back through the proxy; engine startup alone never counts. With a server IP configured, other applications connecting to that IP are counted too. Proxy failures (authentication, wrong protocol, unreachable host) are shown with their reason and written to the log without credentials.
+
+Proxy entries accept `host:port`, `host:port:user:pass` and `user:pass@host:port`, with an optional `socks5://` prefix and host names. Invalid list lines are skipped and reported. Saved proxies can be deleted. Engine start failures and unexpected exits are shown instead of only being logged. The engine is attached to a kill-on-close job object, leftovers of the same engine file are ended before start, and a second app instance is refused. GitHub requests time out after 15 seconds and checking for updates no longer disables connecting.
+
+The job object, single-instance lock and TUN operation need verification on a Windows PC.
+
+## v1.5.1
+
+The 1.5.0 test package was built against the Mono runtime and failed to start on .NET Framework. Builds outside Windows must use the .NET Framework reference assemblies. Unhandled errors are now shown and saved to `%TEMP%\NiyazisugarProxy-hata.txt`.
+
+## v1.5.2
+
+Each engine start uses a unique TUN adapter name, so an adapter left registered by a previous session no longer blocks startup.

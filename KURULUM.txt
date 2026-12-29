@@ -1,4 +1,4 @@
-NIYAZISUGARPROXY — Windows x64
+﻿NIYAZISUGARPROXY — Windows x64
 
 1. ZIP'in tamamini yeni bir klasore cikartin.
 2. NiyazisugarProxy.exe'yi acin. Yonetici iznini kabul edin.
@@ -23,16 +23,15 @@ Secilen launcher ve ayni klasordeki metin2client.bin / sezar2client.bin
 varsa tam dosya yollarina gore proxy kuralina dahildir.
 Baska klasordeki diger sunucu clientleri direct cikar.
 Baska isimli veya alt klasordeki oyun islemleri otomatik eslesmez.
-Loglarda oyun baglantilarinin game-proxy ciktigini dogrulayin.
-Motor hazir yazisi oyunun proxy baglantisini dogrulamaz.
+Oyunu actiktan sonra sag ustte "Proxy aktif" yazisini bekleyin.
+Motor hazir yazisi tek basina oyunun proxy kullandigini gostermez.
 
 Anti-cheat ve gercek oyun baglantisi test edilmedi.
 Yerel TUN sistemi diger uygulamalari direct cikisindan isleyebilir.
 DNS direct Cloudflare DoH kullanir; IPv4 cevaplari tum uygulamalari etkiler. Kill switch yoktur; motor kapanirsa oyun
 normal IP ile baglanabilir. Durdurmadan once oyunu kapatin.
-Gecici config proxy sifresini icerir; normal kapanista silinir.
-Ani kesintide TEMP klasorunde niyazisugarproxy/metinproxy JSON dosyasi kalabilir.
-Proxy adreslerinin SOCKS5 olmasi gerekir; UDP icin sunucu destegi gerekir.
+Proxy sifresi gecici motor ayarina yazilmaz.
+Proxy adreslerinin SOCKS5 olmasi gerekir. Oyun icin yalnizca TCP desteklenir.
 
 Kaynak: https://github.com/niyazisugar/NiyazisugarProxy
 Motor kaynagi: https://github.com/SagerNet/sing-box/tree/v1.14.2
@@ -85,3 +84,22 @@ Görünümü duraklatmak bağlantıyı veya dosyaya kayıt işlemini durdurmaz.
 Kayıtlı proxy ve sunucu bilgileri önceki sürümle aynı yerde korunur.
 Motor hazır olması, oyun bağlantısının proxyden geçtiğini doğrulamaz;
 doğrulanmamış bağlantı başarılı gösterilmez.
+
+v1.5.0 — Bağlantı güvenilirliği
+- Proxy köprüsü yeniden yazıldı: askıda kalan bağlantılar yenilerini engellemez,
+  bağlantı kapanırken gelen son veriler kaybolmaz, küçük paketler bekletilmez.
+- "Proxy aktif" yalnızca proxy üzerinden gerçekten veri geldiğinde görünür.
+  Sunucu IP'si yazılıysa o IP'ye bağlanan başka uygulamalar da sayılır.
+- Şifre yanlış, proxy kapalı veya SOCKS5 değil gibi hatalar ekranda yazar.
+- Kabul edilen proxy biçimleri: adres:port, adres:port:kullanıcı:şifre,
+  kullanıcı:şifre@adres:port. Başında socks5:// ve alan adı olabilir.
+- Listede bozuk satır varsa yalnızca o satır atlanır.
+- Proxy Listesi penceresinden kayıtlı proxy silinebilir.
+- Uygulama çökerse motor da kapanır; ikinci kopya açılmaz.
+- Güncelleme kontrolü Bağlan düğmesini kilitlemez.
+
+v1.5.1: 1.5.0 paketinin Windows'ta açılmamasına yol açan derleme hatası giderildi.
+Beklenmeyen hatalar artık ekranda gösterilir.
+
+v1.5.2: "Halen varolan bir dosya oluşturulamaz" bağdaştırıcı hatasına karşı her
+bağlantıda yeni bir sanal ağ adı kullanılır.

@@ -22,9 +22,16 @@ static class Updates {
         if(text.IndexOf('"')>=0)throw new ArgumentException("Geçersiz dosya yolu.");
         return "\""+text+"\"";
     }
+    // WebClient waits up to 100 seconds by default, which looks like a frozen update check.
+    sealed class TimedClient : WebClient {
+        protected override WebRequest GetWebRequest(Uri address){
+            var request=base.GetWebRequest(address);request.Timeout=15000;
+            var http=request as HttpWebRequest;if(http!=null)http.ReadWriteTimeout=30000;return request;
+        }
+    }
     static WebClient Client() {
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
-        WebClient c=new WebClient();c.Headers["User-Agent"]="NiyazisugarProxy/"+Current;c.Headers["Accept"]="application/vnd.github+json";return c;
+        WebClient c=new TimedClient();c.Headers["User-Agent"]="NiyazisugarProxy/"+Current;c.Headers["Accept"]="application/vnd.github+json";return c;
     }
     public static UpdateRelease Check() {
         string data;

@@ -42,6 +42,31 @@ static class RelayTests {
             }}finally{File.Delete(path);}
         }
     }
+    static void Until(Func<bool> condition,string message){var timer=Stopwatch.StartNew();while(!condition()){if(timer.ElapsedMilliseconds>5000)throw new Exception(message);Thread.Sleep(20);}}
+    static int StartServer(Action<NetworkStream> handler,List<TcpListener> open){var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();open.Add(listener);var thread=new Thread(delegate(){try{while(true){var client=listener.AcceptTcpClient();var worker=new Thread(delegate(){try{using(client)handler(client.GetStream());}catch(Exception){}});worker.IsBackground=true;worker.Start();}}catch(Exception){}});thread.IsBackground=true;thread.Start();return ((IPEndPoint)listener.LocalEndpoint).Port;}
+    public static void RunReliability(){
+        var servers=new List<TcpListener>();var idle=new List<TcpClient>();var messages=new List<string>();
+        try{using(var relay=new SlotRelay(delegate(string line){lock(messages)messages.Add(line);})){
+            // The server answers only after the client has finished sending: nothing may be lost.
+            int port=StartServer(delegate(NetworkStream stream){Read(stream,3);stream.Write(new byte[]{5,0},0,2);Read(stream,10);stream.Write(new byte[]{5,0,0,1,0,0,0,0,0,0},0,10);while(stream.ReadByte()>=0);Thread.Sleep(200);stream.Write(new byte[100000],0,100000);},servers);
+            relay.SetProxy(new ProxyItem{Host="127.0.0.1",Port=port});
+            using(var socket=Connect(relay.Port)){Until(delegate{return relay.Stats().Open==1;},"open session count");if(relay.Stats().Verified!=0)throw new Exception("Unanswered session counted as verified");var stream=socket.GetStream();stream.WriteByte(1);socket.Client.Shutdown(SocketShutdown.Send);Read(stream,100000);Until(delegate{return relay.Stats().BytesDown==100000;},"Traffic counter");}
+            Until(delegate{return relay.Stats().Open==0;},"closed session still counted");
+            for(int i=0;i<150;i++){var socket=new TcpClient();socket.Connect(IPAddress.Loopback,relay.Port);idle.Add(socket);}
+            var timer=Stopwatch.StartNew();using(Connect(relay.Port)){}if(timer.ElapsedMilliseconds>2500)throw new Exception("Idle peers block new sessions: "+timer.ElapsedMilliseconds);
+
+            relay.SetProxy(new ProxyItem{Host="127.0.0.1",Port=StartServer(delegate(NetworkStream stream){Read(stream,3);stream.Write(new byte[]{5,2},0,2);var head=Read(stream,2);Read(stream,head[1]);Read(stream,stream.ReadByte());stream.Write(new byte[]{1,1},0,2);},servers),User="secret-user",Password="secret-password"});
+            Fails(relay,"şifresi yanlış");
+            relay.SetProxy(new ProxyItem{Host="127.0.0.1",Port=StartServer(delegate(NetworkStream stream){Read(stream,3);var http=Encoding.ASCII.GetBytes("HTTP/1.1 400 Bad Request\r\n\r\n");stream.Write(http,0,http.Length);},servers)});
+            Fails(relay,"SOCKS5 değil");
+            var closed=new TcpListener(IPAddress.Loopback,0);closed.Start();int unused=((IPEndPoint)closed.LocalEndpoint).Port;closed.Stop();
+            relay.SetProxy(new ProxyItem{Host="127.0.0.1",Port=unused});Fails(relay,"bağlanılamadı");
+            lock(messages){if(messages.Count!=3)throw new Exception("Expected three reports, got "+messages.Count);foreach(string line in messages)if(line.Contains("secret-"))throw new Exception("Credentials in relay log");}
+            relay.Stop();if(relay.Stats().LastError!=null)throw new Exception("Stop keeps an old error");
+        }}finally{foreach(var socket in idle)socket.Close();foreach(var server in servers)server.Stop();}
+        Console.WriteLine("Half-close delivery, stalled-peer, traffic verification and proxy error reporting tests passed.");
+    }
+    static void Fails(SlotRelay relay,string expected){bool connected=false;try{using(Connect(relay.Port))connected=true;}catch(Exception){}if(connected)throw new Exception("Failing proxy accepted");Until(delegate{var error=relay.Stats().LastError;return error!=null&&error.Contains(expected);},"Missing proxy error: "+expected+" / "+relay.Stats().LastError);}
     public static void Run(){using(var first=new Fake(65))using(var second=new Fake(66))using(var a=new SlotRelay())using(var b=new SlotRelay()){
         a.SetProxy(new ProxyItem{Host="127.0.0.1",Port=first.Port,User="test-user",Password="test-password"});
         using(var active=Connect(a.Port)){Echo(active,65);b.SetProxy(new ProxyItem{Host="127.0.0.1",Port=second.Port,User="test-user",Password="test-password"});using(var later=Connect(b.Port)){Echo(later,66);Echo(active,65);b.Stop();Echo(active,65);}a.SetProxy(new ProxyItem{Host="127.0.0.1",Port=second.Port,User="test-user",Password="test-password"});Echo(active,65);using(var changed=Connect(a.Port))Echo(changed,66);}

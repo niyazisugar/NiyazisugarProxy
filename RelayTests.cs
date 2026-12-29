@@ -44,6 +44,33 @@ static class RelayTests {
     }
     static void Until(Func<bool> condition,string message){var timer=Stopwatch.StartNew();while(!condition()){if(timer.ElapsedMilliseconds>5000)throw new Exception(message);Thread.Sleep(20);}}
     static int StartServer(Action<NetworkStream> handler,List<TcpListener> open){var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();open.Add(listener);var thread=new Thread(delegate(){try{while(true){var client=listener.AcceptTcpClient();var worker=new Thread(delegate(){try{using(client)handler(client.GetStream());}catch(Exception){}});worker.IsBackground=true;worker.Start();}}catch(Exception){}});thread.IsBackground=true;thread.Start();return ((IPEndPoint)listener.LocalEndpoint).Port;}
+    // Windows only: opens the real tunnel, sends this process through relay and proxy, kills the engine
+    // the way the Stop button does and starts again immediately.
+    public static void VerifyTunnel(string binary,string adapter){
+        var servers=new List<TcpListener>();string self=Process.GetCurrentProcess().MainModule.FileName;
+        try{using(var relay=new SlotRelay())using(var unused=new SlotRelay())using(var live=new LiveRouting()){
+            relay.SetProxy(new ProxyItem{Host="127.0.0.1",Port=StartServer(delegate(NetworkStream stream){Read(stream,3);stream.Write(new byte[]{5,0},0,2);Read(stream,10);stream.Write(new byte[]{5,0,0,1,0,0,0,0,0,0},0,10);int value;while((value=stream.ReadByte())>=0)stream.WriteByte((byte)(value+1));},servers)});
+            live.Update(new ClientRoute[]{new ClientRoute{Proxy=new ProxyItem{Host="127.0.0.1",Port=1},Patterns=new string[]{"(?i)^"+System.Text.RegularExpressions.Regex.Escape(self)+"$"},IP="203.0.113.8",Tag="game-proxy-1"},null});
+            for(int run=1;run<=3;run++){
+                string file=Path.GetTempFileName(),log="";bool started=false;var sync=new object();
+                try{
+                    File.WriteAllText(file,new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(live.Config(new int[]{relay.Port,unused.Port},adapter)),new UTF8Encoding(false));
+                    using(var engine=new Process{StartInfo=new ProcessStartInfo(binary,"run -c "+Updates.Quote(file)){UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true,RedirectStandardOutput=true}}){
+                        DataReceivedEventHandler read=delegate(object sender,DataReceivedEventArgs e){if(e.Data==null)return;lock(sync){log+=e.Data+"\n";if(e.Data.Contains("sing-box started"))started=true;}};
+                        engine.OutputDataReceived+=read;engine.ErrorDataReceived+=read;var timer=Stopwatch.StartNew();engine.Start();engine.BeginOutputReadLine();engine.BeginErrorReadLine();
+                        try{
+                            while(true){lock(sync)if(started)break;if(engine.HasExited||timer.ElapsedMilliseconds>45000){Thread.Sleep(300);lock(sync)throw new Exception("Tunnel start "+run+" failed: "+log);}Thread.Sleep(50);}
+                            long opened=timer.ElapsedMilliseconds;string problem="";bool carried=false;
+                            for(int attempt=0;attempt<10&&!carried;attempt++)try{using(var game=new TcpClient()){game.ReceiveTimeout=5000;var pending=game.BeginConnect(IPAddress.Parse("203.0.113.8"),5000,null,null);if(!pending.AsyncWaitHandle.WaitOne(5000))throw new Exception("connect timeout");game.EndConnect(pending);var stream=game.GetStream();stream.WriteByte(41);carried=stream.ReadByte()==42;if(carried&&relay.Stats().Verified<1)throw new Exception("Carried traffic not reported");}}catch(Exception ex){problem=ex.Message;Thread.Sleep(500);}
+                            if(!carried)lock(sync)throw new Exception("Tunnel traffic "+run+" failed: "+problem+"\n"+log);
+                            Console.WriteLine("Tunnel run "+run+": started in "+opened+" ms, process traffic reached the proxy.");
+                        }finally{if(!engine.HasExited)engine.Kill();engine.WaitForExit(5000);}
+                    }
+                }finally{File.Delete(file);}
+            }
+        }}finally{foreach(var server in servers)server.Stop();}
+        Console.WriteLine("Real Windows tunnel restart and process routing test passed.");
+    }
     public static void RunReliability(){
         var servers=new List<TcpListener>();var idle=new List<TcpClient>();var messages=new List<string>();
         try{using(var relay=new SlotRelay(delegate(string line){lock(messages)messages.Add(line);})){

@@ -103,3 +103,8 @@ Beklenmeyen hatalar artık ekranda gösterilir.
 
 v1.5.2: "Halen varolan bir dosya oluşturulamaz" bağdaştırıcı hatasına karşı her
 bağlantıda yeni bir sanal ağ adı kullanılır.
+
+v1.5.3: Oyun klasöründeki (alt klasörler dahil) bütün programlar proxy'yi kullanır;
+client dosyasının adı önemli değildir. Klasör masaüstü veya İndirilenler'in kendisiyse
+yalnızca seçilen dosyalar yönlendirilir. Yanlış sunucu IP'si oyunu artık proxy dışına
+çıkarmaz. Launcher'ın indirdiği oyun güncellemeleri de proxy üzerinden iner.

@@ -10,6 +10,18 @@ class Tests {
             {"assets",new object[]{new Dictionary<string,object>{{"name","NiyazisugarProxy.exe"},{"browser_download_url",url},{"digest",digest}}}}
         });
     }
+    static void GameFolder() {
+        string root=Path.Combine(Path.GetTempPath(),"niyazi-game-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
+        try{
+            string launcher=Path.Combine(root,"Mavera2.exe");File.WriteAllText(launcher,"");
+            Assert(ClientFiles.DedicatedFolder(root)&&!ClientFiles.DedicatedFolder(Path.GetPathRoot(root))&&!ClientFiles.DedicatedFolder(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory))&&!ClientFiles.DedicatedFolder(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+            var patterns=ClientFiles.Patterns(new string[]{launcher},launcher);
+            Func<string,bool> match=delegate(string path){foreach(string p in patterns)if(System.Text.RegularExpressions.Regex.IsMatch(path,p))return true;return false;};
+            Assert(match(root+"\\mavera2client.bin")&&match(root+"\\bin\\game.exe")&&!match(root+"-other\\game.exe")&&match(launcher));
+            using(var live=new LiveRouting()){live.SelfPath=Path.Combine(root,"NiyazisugarProxy.exe");var rules=(object[])((Dictionary<string,object>)live.Config(new int[]{1,2},"Ethernet")["route"])["rules"];var own=(Dictionary<string,object>)rules[2];Assert((string)own["outbound"]=="direct"&&System.Text.RegularExpressions.Regex.IsMatch(live.SelfPath,((string[])own["process_path_regex"])[0])&&((Dictionary<string,object>)rules[3]).ContainsKey("rule_set"));live.Update(new ClientRoute[]{new ClientRoute{Proxy=new ProxyItem{Host="192.0.2.1",Port=1080},Patterns=patterns,IP="203.0.113.8",Tag="game-proxy-1"},null});Assert(!File.ReadAllText(live.Paths[0]).Contains("ip_cidr")&&File.ReadAllText(live.Paths[2]).Contains("203.0.113.8/32"));}
+        }finally{Directory.Delete(root,true);}
+        Console.WriteLine("Game folder matching and wrong server IP tests passed.");
+    }
     static void AdapterNames() {
         Func<string> name=delegate{return (string)((Dictionary<string,object>)((object[])RoutingConfig.Build(new ProxyItem{Host="192.0.2.1",Port=1080,User="",Password=""},"Ethernet",new string[]{"^x$"},"")["inbounds"])[0])["interface_name"];};
         string first=name(),second=name();Assert(first!=second&&first.StartsWith("NiyazisugarProxy-")&&second.StartsWith("NiyazisugarProxy-"));
@@ -50,7 +62,7 @@ class Tests {
                     var dual=RoutingConfig.BuildMany(new ClientRoute[]{new ClientRoute{Proxy=new ProxyItem{Host="192.0.2.1",Port=1080},Patterns=new string[]{"(?i)^C:\\\\Games1\\\\client.exe$"},IP="203.0.113.8",Tag="game-proxy-1"},new ClientRoute{Proxy=new ProxyItem{Host="192.0.2.2",Port=1081},Patterns=new string[]{"(?i)^C:\\\\Games2\\\\client.exe$"},IP=shared?"203.0.113.8":"203.0.113.9",Tag="game-proxy-2"}},adapter.alias);
                     string dualFile=Path.GetTempFileName();try{File.WriteAllText(dualFile,new JavaScriptSerializer().Serialize(dual));using(var process=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(args[1],"check -c "+Updates.Quote(dualFile)){UseShellExecute=false,RedirectStandardError=true,RedirectStandardOutput=true,CreateNoWindow=true})){var err=process.StandardError.ReadToEndAsync();var output=process.StandardOutput.ReadToEndAsync();if(!process.WaitForExit(15000)){process.Kill();throw new Exception("Dual engine check timeout");}Console.WriteLine(err.GetAwaiter().GetResult()+output.GetAwaiter().GetResult());Assert(process.ExitCode==0);}}finally{File.Delete(dualFile);}
                 }
-                using(var live=new LiveRouting()){
+                using(var live=new LiveRouting{SelfPath="C:\\Games\\Example (1)\\NiyazisugarProxy.exe"}){
                     live.Update(new ClientRoute[]{new ClientRoute{Proxy=new ProxyItem{Host="192.0.2.1",Port=1080},Patterns=new string[]{"^example-one$"},IP="203.0.113.8",Tag="game-proxy-1"},null});
                     string liveFile=Path.GetTempFileName();try{File.WriteAllText(liveFile,new JavaScriptSerializer().Serialize(live.Config(new int[]{12345,12346},adapter.alias)));using(var process=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(args[1],"check -c "+Updates.Quote(liveFile)){UseShellExecute=false,RedirectStandardError=true,RedirectStandardOutput=true,CreateNoWindow=true})){var err=process.StandardError.ReadToEndAsync();var output=process.StandardOutput.ReadToEndAsync();if(!process.WaitForExit(15000)){process.Kill();throw new Exception("Live engine check timeout");}Console.WriteLine(err.GetAwaiter().GetResult()+output.GetAwaiter().GetResult());Assert(process.ExitCode==0);}}finally{File.Delete(liveFile);}
                 }
@@ -78,7 +90,7 @@ class Tests {
                 File.WriteAllText(vaultFile,"corrupted");Reject(delegate{ProxyVault.LoadFrom(vaultFile);});Assert(File.ReadAllText(vaultFile)=="corrupted");
                 Console.WriteLine("DPAPI proxy list persistence, selected proxy restoration and encrypted-file tests passed.");
             }finally{if(Directory.Exists(vaultDir))Directory.Delete(vaultDir,true);}
-            RelayTests.Run();RelayTests.RunReliability();ProxyFormats();AdapterNames();
+            RelayTests.Run();RelayTests.RunReliability();ProxyFormats();AdapterNames();GameFolder();
             string prefDir=Path.Combine(Path.GetTempPath(),"PreferencesTest-"+Guid.NewGuid().ToString("N"));
             try {
                 var pref=new AppPreferences();pref.PutServer("Test server","203.0.113.5");pref.PutServer("TEST SERVER","203.0.113.6");
@@ -150,9 +162,9 @@ class Tests {
                 string launcher=Path.Combine(dir,"#Launcher.exe"),bin=Path.Combine(dir,"metin2client.bin"),other=Path.Combine(dir,"sezar2client.bin");
                 File.WriteAllText(launcher,"");File.WriteAllText(bin,"");File.WriteAllText(other,"");
                 string[] patterns=ClientFiles.Patterns(new string[]{bin,other},launcher);
-                Assert(patterns.Length==3);
+                Assert(patterns.Length==4); // Three exact files plus the game folder.
                 bool match=false;foreach(string pattern in patterns)if(System.Text.RegularExpressions.Regex.IsMatch(bin,pattern))match=true;Assert(match);
-                foreach(string pattern in patterns)Assert(!System.Text.RegularExpressions.Regex.IsMatch(Path.Combine(dir,"different", "metin2client.bin"),pattern));
+                foreach(string pattern in patterns)Assert(!System.Text.RegularExpressions.Regex.IsMatch(dir+"-different\\metin2client.bin",pattern));
                 Assert(ClientFiles.Supported(bin));Assert(!ClientFiles.Supported("data.txt"));
             }finally{Directory.Delete(dir,true);}
             Console.WriteLine("BIN selection and separate-directory routing tests passed.");

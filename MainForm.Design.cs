@@ -31,7 +31,7 @@ partial class MainForm {
         string[] labels={"Bağlantı","Proxy Listesi","Ayarlar","Loglar"},icons={"link","list","gear","file"};for(int i=0;i<4;i++){int page=i;nav[i]=Button(header,labels[i],icons[i],"nav",delegate{if(page==1)ShowProxyList();else ShowPage(page==0?0:page-1);});}
         minimize=Button(header,"—","","bare",delegate{WindowState=FormWindowState.Minimized;});close=Button(header,"×","","bare",delegate{Close();});minimize.TabStop=close.TabStop=false;
         for(int i=0;i<rules.Length;i++)rules[i]=new Panel{BackColor=Palette.Border};header.Controls.Add(rules[0]);
-        BuildConnection();BuildSettings();BuildLogPage();fieldTips.SetToolTip(proxyLabel,"Bu client için kullanılacak SOCKS5 proxy.");fieldTips.SetToolTip(serverLabel,"Kayıtlı sunuculardan seçim yapın.");fieldTips.SetToolTip(gameLabel,"Launcher EXE ve aynı klasördeki BIN dosyaları desteklenir.");fieldTips.SetToolTip(ipLabel,"Girilen sunucu IPv4 adresi proxy kuralında kullanılır.");status.TextChanged+=delegate{RefreshConnectionStatus();};theme.SelectedIndex=preferences.Light?1:0;
+        BuildConnection();BuildSettings();BuildLogPage();fieldTips.SetToolTip(proxyLabel,"Bu client için kullanılacak SOCKS5 proxy.");fieldTips.SetToolTip(serverLabel,"Kayıtlı sunuculardan seçim yapın.");fieldTips.SetToolTip(gameLabel,"Launcher EXE ve aynı klasördeki BIN dosyaları desteklenir.");fieldTips.SetToolTip(ipLabel,"İsteğe bağlı. Oyun zaten tanınır; bu adrese giden bağlantılar ayrıca proxy'ye yönlendirilir.");status.TextChanged+=delegate{RefreshConnectionStatus();};theme.SelectedIndex=preferences.Light?1:0;
         designAccent=String.IsNullOrEmpty(preferences.PremiumAccent)?"Gold":preferences.PremiumAccent;
         theme.SelectedIndexChanged+=delegate{ApplyTheme();Persist();};
         ResizeRedraw=true;
@@ -131,7 +131,8 @@ partial class MainForm {
         var server=slots[0].Server.SelectedItem as ServerProfile;string ip=serverIP.Text.Trim();
         selectedServerValue.Text=server!=null&&server.IP==ip?server.Name:ip.Length==0?"—":ip;
     }
-    string connectionState="";RelayStats traffic;
+    string connectionState="";RelayStats traffic;DateTime launchedAt=DateTime.MaxValue;bool launchWarned;
+    bool LaunchUnseen{get{return ready&&launchedAt<DateTime.UtcNow.AddSeconds(-60)&&(traffic==null||traffic.BytesUp+traffic.BytesDown==0);}}
     static string ByteText(long bytes){return bytes<1024?bytes+" B":bytes<1048576?(bytes/1024)+" KB":(bytes/1048576.0).ToString("F1")+" MB";}
     // Reports what the local bridge has actually carried; engine startup alone is never shown as success.
     internal static string TrafficState(bool starting,bool ready,RelayStats stats){
@@ -140,6 +141,7 @@ partial class MainForm {
     }
     void RefreshTraffic(){
         if(relays==null||!ready)return;var previous=traffic;traffic=relays[0].Stats();
+        if(LaunchUnseen!=launchWarned){launchWarned=LaunchUnseen;if(launchWarned)Log(LogBook.Line("WARN","Oyun açıldı ama proxy üzerinden hiç trafik geçmedi."));RefreshConnectionStatus();return;}
         if(previous!=null&&previous.Verified==traffic.Verified&&previous.BytesUp==traffic.BytesUp&&previous.BytesDown==traffic.BytesDown&&previous.LastError==traffic.LastError)return;
         RefreshConnectionStatus();
     }
@@ -150,7 +152,7 @@ partial class MainForm {
         if(state=="starting"){badge="Başlatılıyor";title="Motor başlatılıyor";description="Proxy yapılandırması kontrol ediliyor.";foot="Başlatılıyor";}
         else if(state=="verified"){badge="Proxy aktif";title="Oyun proxy üzerinden bağlı";description=traffic.Verified+" bağlantı · ↓ "+ByteText(traffic.BytesDown)+" · ↑ "+ByteText(traffic.BytesUp);foot="Proxy aktif";}
         else if(state=="error"){badge="Proxy hatası";title="Proxy bağlantısı kurulamadı";description=Char.ToUpper(traffic.LastError[0],System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))+traffic.LastError.Substring(1)+".";foot="Proxy hatası";}
-        else if(state=="waiting"){badge="Doğrulanmadı";title="Oyun bağlantısı bekleniyor";description="Motor hazır. Proxy üzerinden henüz oyun trafiği geçmedi.";foot="Motor hazır";}
+        else if(state=="waiting"){badge="Doğrulanmadı";title="Oyun bağlantısı bekleniyor";description=LaunchUnseen?"Oyun proxy kullanmıyor. Oyunu tamamen kapatıp Oyunu Aç ile başlatın.":"Motor hazır. Proxy üzerinden henüz oyun trafiği geçmedi.";foot="Motor hazır";}
         else{badge="Bağlı değil";title="Bağlantı bekleniyor";description="Proxy ve oyun dosyasını seçerek bağlantıyı başlatın.";foot="Hazır";}
         SetText(clientBadge,badge);SetText(stateTitle,title);SetText(stateDescription,description);SetText(footer,"●   "+foot);
         if(state!=connectionState){

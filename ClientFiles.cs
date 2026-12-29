@@ -7,6 +7,16 @@ static class ClientFiles {
         string ext=Path.GetExtension(path);
         return String.Equals(ext,".exe",StringComparison.OrdinalIgnoreCase)||String.Equals(ext,".bin",StringComparison.OrdinalIgnoreCase);
     }
+    // False for shared places such as the desktop, where the folder rule would capture unrelated programs.
+    public static bool DedicatedFolder(string dir) {
+        string full=Path.GetFullPath(dir).TrimEnd(new char[]{'\\','/'});if(full.Length==0||Path.GetPathRoot(Path.GetFullPath(dir)).TrimEnd(new char[]{'\\','/'})==full)return false;
+        string profile=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var shared=new List<string>{profile,Path.Combine(profile,"Downloads"),Path.Combine(profile,"Desktop"),Path.Combine(profile,"OneDrive"),Path.Combine(profile,"AppData")};
+        foreach(var place in new Environment.SpecialFolder[]{Environment.SpecialFolder.DesktopDirectory,Environment.SpecialFolder.CommonDesktopDirectory,Environment.SpecialFolder.MyDocuments,Environment.SpecialFolder.ProgramFiles,Environment.SpecialFolder.ProgramFilesX86,Environment.SpecialFolder.LocalApplicationData,Environment.SpecialFolder.ApplicationData,Environment.SpecialFolder.CommonApplicationData,Environment.SpecialFolder.Windows,Environment.SpecialFolder.System})shared.Add(Environment.GetFolderPath(place));
+        // A shared place, or any folder that contains one.
+        foreach(string place in shared)if(place.Length>0&&(place.TrimEnd(new char[]{'\\','/'})+Path.DirectorySeparatorChar).StartsWith(full+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))return false;
+        return true;
+    }
     public static string[] Patterns(IEnumerable<string> selected,string launcher) {
         var paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string dir=Path.GetDirectoryName(Path.GetFullPath(launcher));
@@ -20,6 +30,9 @@ static class ClientFiles {
         foreach(string name in new string[]{"metin2client.bin","sezar2client.bin"}) {
             string p=Path.Combine(dir,name);if(File.Exists(p))paths.Add(p);
         }
-        var patterns=new List<string>();foreach(string p in paths)patterns.Add("(?i)^"+Regex.Escape(p)+"$");return patterns.ToArray();
+        var patterns=new List<string>();foreach(string p in paths)patterns.Add("(?i)^"+Regex.Escape(p)+"$");
+        // Launchers often start a differently named client, sometimes from a subfolder.
+        if(DedicatedFolder(dir))patterns.Add("(?i)^"+Regex.Escape(dir)+@"\\.+$");
+        return patterns.ToArray();
     }
 }

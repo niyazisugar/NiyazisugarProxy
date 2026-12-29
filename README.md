@@ -88,3 +88,7 @@ The 1.5.0 test package was built against the Mono runtime and failed to start on
 ## v1.5.2
 
 Each engine start uses a unique TUN adapter name, so an adapter left registered by a previous session no longer blocks startup.
+
+## v1.5.3
+
+Supersedes the earlier destination-only behavior: every TCP connection of a recognized game process uses the proxy, whatever server IP is configured. The IP only adds connections whose process Windows did not report. All programs in the launcher's folder and subfolders are recognized, except when that folder is a shared location such as the desktop, Downloads or a drive root. Launcher downloads therefore also use the proxy. If no traffic is seen 60 seconds after launch, the status card says so.

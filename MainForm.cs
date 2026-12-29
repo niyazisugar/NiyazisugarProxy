@@ -130,10 +130,10 @@ partial class MainForm : Form {
             using(WindowsIdentity id=WindowsIdentity.GetCurrent())if(!new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator))throw new Exception("Uygulamayı yönetici olarak çalıştırın.");
             var candidate=ReadSlot(index);
             bool firstEngine=engine==null;
-            if(firstEngine){liveRoutes=new LiveRouting();relays=new SlotRelay[]{new SlotRelay(engineLogs.Add),new SlotRelay(engineLogs.Add)};}
+            if(firstEngine){liveRoutes=new LiveRouting{SelfPath=Application.ExecutablePath};relays=new SlotRelay[]{new SlotRelay(engineLogs.Add),new SlotRelay(engineLogs.Add)};}
             relays[index].SetProxy(candidate.Proxy);slots[index].Active=candidate;
             liveRoutes.Update(new ClientRoute[]{slots[0].Active,null});Persist();
-            if(firstEngine){var adapter=NetworkRoutes.Select();configFile=Path.Combine(Path.GetTempPath(),"metinproxy-"+Guid.NewGuid().ToString("N")+".json");File.WriteAllText(configFile,json.Serialize(liveRoutes.Config(new int[]{relays[0].Port,relays[1].Port},adapter.alias)),new UTF8Encoding(false));starting=true;ready=false;stopRequested=false;SetBusy(true);status.Text="Motor başlatılıyor…";var worker=new Thread(delegate(){StartEngine(Path.Combine(baseDir,"sing-box.exe"));});worker.IsBackground=true;worker.Start();}
+            if(firstEngine){var adapter=NetworkRoutes.Select();configFile=Path.Combine(Path.GetTempPath(),"metinproxy-"+Guid.NewGuid().ToString("N")+".json");File.WriteAllText(configFile,json.Serialize(liveRoutes.Config(new int[]{relays[0].Port,relays[1].Port},adapter.alias)),new UTF8Encoding(false));starting=true;ready=false;stopRequested=false;launchedAt=DateTime.MaxValue;SetBusy(true);status.Text="Motor başlatılıyor…";var worker=new Thread(delegate(){StartEngine(Path.Combine(baseDir,"sing-box.exe"));});worker.IsBackground=true;worker.Start();}
             else{SetBusy(true);Log("Client "+(index+1)+" kuralları güncellendi; motor yeniden başlatılmadı. Yeni kuralların uygulanması birkaç saniye sürebilir.");}
         }catch(Exception ex){if(relays!=null)relays[index].Stop();slots[index].Active=null;if(engine==null){DisposeLive();CleanConfig();}else try{liveRoutes.Update(new ClientRoute[]{slots[0].Active,null});}catch(Exception updateError){Log("Kurallar geri yüklenemedi: "+updateError.Message);}SetBusy(starting||engine!=null);Error(ex);}
     }
@@ -195,7 +195,7 @@ partial class MainForm : Form {
             if(slot.Active==null)throw new Exception("Önce bu clientin proxy bağlantısını başlatın.");
             if(!ready || engine==null || engine.HasExited)throw new Exception("Motor hazır değil.");
             Process.Start(new ProcessStartInfo {FileName=slot.Launcher,WorkingDirectory=Path.GetDirectoryName(slot.Launcher),UseShellExecute=true});
-            Log("Client "+(index+1)+" açıldı.");
+            launchedAt=DateTime.UtcNow;Log("Client "+(index+1)+" açıldı.");
         }catch(Exception ex){Error(ex);}
     }
     void CleanConfig() {if(configFile!=null)try {File.Delete(configFile);configFile=null;}catch(IOException){}catch(UnauthorizedAccessException){}}

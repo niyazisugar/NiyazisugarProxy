@@ -96,3 +96,15 @@ Supersedes the earlier destination-only behavior: every TCP connection of a reco
 ## v1.5.4
 
 v1.5.3 sent launcher downloads through the proxy, and update hosts can refuse proxy addresses (HTTP 403). The selected launcher now uses the normal connection. Other programs in the game folder use the proxy for TCP, except web ports 80 and 443, which use the normal connection. A configured server IP always uses the proxy, for every program and port. A game that runs inside the launcher executable itself therefore needs its server IP.
+
+## v1.6.0 — a separate proxy for every client
+
+Client tabs, per-client proxies, live speed and quality, and a direct/proxy TCP comparison are adapted from [buraakoztoprak/socksproject](https://github.com/buraakoztoprak/socksproject) 2.0.21 (see UPSTREAM.md). The TUN mode stays the default and is unchanged.
+
+Up to eight client tabs each remember their proxy, game file and server IP. With **Client başına ayrı proxy** on, Bağlan starts a second engine instead of sing-box, and Oyunu Aç starts the game of the current tab with that tab's proxy. The same EXE can run several times with different proxies. Child processes inherit the proxy, a running client keeps the one it started with, and programs that were not started from the app are untouched. Routes and DNS are not changed.
+
+Limits: IPv4 TCP only; UDP and IPv6 of these clients use the normal connection. Ports 80 and 443 use the normal connection unless the destination is the configured server IP. A game started by an unrelated service, rather than by the launcher, does not inherit the proxy. Stopping the engine closes proxied connections, leaves games running, and new connections then use the normal IP.
+
+The engine (`NiyazisugarScope.zip`) is downloaded from the matching release when this mode is first used, and checked against hashes embedded in the app. It contains the unmodified signed WinDivert 2.2.2 driver, which some antivirus and anti-cheat products reject. CI runs the packaged engine on Windows against two test proxies; real games and anti-cheat software are not tested. The app does not try to hide the driver.
+
+`scope/package.ps1` builds the engine and writes `scope-manifest.json`; run it before `build.ps1`, which otherwise builds the app without this mode.

@@ -9,10 +9,10 @@ partial class MainForm {
     PremiumCard connectionCard=new PremiumCard(),stateCard=new PremiumCard(),managementCard=new PremiumCard(),noticeCard=new PremiumCard();
     PremiumCard gameField=new PremiumCard(),ipField=new PremiumCard();
     PremiumIcon brandMark=new PremiumIcon{Symbol="logo"},stateIcon=new PremiumIcon{Symbol="shield"};
-    PremiumBrand brand=new PremiumBrand();Label brandSub=new Label(),versionBadge=new PremiumVersionBadge(),clientTitle=new Label(),clientBadge=new PremiumBadge();
+    PremiumBrand brand=new PremiumBrand();Label brandSub=new Label(),versionBadge=new PremiumVersionBadge(),clientBadge=new PremiumBadge();
     Label proxyLabel=new PremiumHelpLabel(),serverLabel=new PremiumHelpLabel(),gameLabel=new PremiumHelpLabel(),ipLabel=new PremiumHelpLabel(),fileName=new Label(),filePath=new Label(),fileHint=new Label();
     Label stateHeading=new Label(),stateTitle=new Label(),stateDescription=new Label(),selectedProxyCaption=new Label(),selectedProxyValue=new Label(),selectedServerCaption=new Label(),selectedServerValue=new Label(),managementHeading=new Label(),footer=new Label(),footerRight=new Label();
-    PremiumButton changeProxy,listLink;PremiumIcon fileIcon=new PremiumIcon{Symbol="file"},noticeIcon=new PremiumIcon{Symbol="info"};
+    PremiumButton changeProxy,listLink,tcpTest,addClient,closeClient;PremiumButton[] clientTabs=new PremiumButton[ClientTabs.Limit];PremiumToggle perClient=new PremiumToggle();PremiumIcon fileIcon=new PremiumIcon{Symbol="file"},noticeIcon=new PremiumIcon{Symbol="info"};
     PremiumCard appearanceCard=new PremiumCard(),applicationCard=new PremiumCard(),appearancePreview=new PremiumCard(),settingsNotice=new PremiumCard(),previewInput=new PremiumCard();
     Label settingsTitle=new Label(),settingsSub=new Label(),appearanceTitle=new Label(),themeCaption=new Label(),accentCaption=new Label(),previewCaption=new Label(),applicationTitle=new Label(),versionCaption=new Label(),installedVersion=new Label(),updateHint=new Label(),logFolderTitle=new Label(),logFolderSub=new Label(),logFolderPath=new Label(),settingsSaved=new Label();
     PremiumButton openSettingsLogs,previewButton;Swatch[] swatches=new Swatch[4];Label previewPlaceholder=new Label();PremiumButton[] previewNav=new PremiumButton[4];
@@ -40,8 +40,11 @@ partial class MainForm {
     void Add(Control parent,params Control[] items){parent.Controls.AddRange(items);foreach(var item in items){if(item is Label){item.BackColor=Color.Transparent;item.ForeColor=Palette.Text;((Label)item).AutoEllipsis=true;}if(item is TextBox){((TextBox)item).BorderStyle=BorderStyle.None;item.BackColor=Palette.Field;item.ForeColor=Palette.Text;}}}
     void BuildConnection(){
         var page=pages[0];Add(page,connectionCard,stateCard,managementCard,noticeCard,footer,footerRight);slots[0].Card=connectionCard;
-        clientTitle.Text="Client 1";clientBadge.Text="Doğrulanmadı";proxyLabel.Text="Proxy";serverLabel.Text="Sunucu";gameLabel.Text="Oyun Dosyası";ipLabel.Text="Sunucu IP Adresi";fileHint.Text="EXE ve BIN dosyaları desteklenir.";
-        Add(connectionCard,clientTitle,clientBadge,proxyLabel,serverLabel,gameLabel,ipLabel,slots[0].Proxy,slots[0].Server,gameField,ipField,fileHint);
+        for(int i=0;i<clientTabs.Length;i++){int index=i;clientTabs[i]=Button(connectionCard,"","","nav",delegate{SwitchClient(index);});}
+        addClient=Button(connectionCard,"","plus","bare",delegate{AddClient();});closeClient=Button(connectionCard,"×","","bare",delegate{CloseClient();});addClient.AccessibleName="Yeni client sekmesi";closeClient.AccessibleName="Client sekmesini kapat";fieldTips.SetToolTip(addClient,"Yeni client sekmesi ekle");fieldTips.SetToolTip(closeClient,"Seçili client sekmesini kapat");
+        perClient.Text="Client başına ayrı proxy";perClient.CheckedChanged+=delegate{Persist();RefreshConnectionStatus();};fieldTips.SetToolTip(perClient,"Aynı oyunu her sekmede farklı proxy ile açar. Yalnızca bu uygulamadaki Oyunu Aç ile açılan clientler proxy kullanır.\nIPv4 TCP; web (80/443) normal internetten çıkar. İlk kullanımda ek motor indirilir (WinDivert sürücüsü);\nantivirüs veya oyun koruması buna itiraz ederse kapatıp normal modu kullanın.");
+        clientBadge.Text="Doğrulanmadı";proxyLabel.Text="Proxy";serverLabel.Text="Sunucu";gameLabel.Text="Oyun Dosyası";ipLabel.Text="Sunucu IP Adresi";fileHint.Text="EXE ve BIN dosyaları desteklenir.";
+        Add(connectionCard,perClient,clientBadge,proxyLabel,serverLabel,gameLabel,ipLabel,slots[0].Proxy,slots[0].Server,gameField,ipField,fileHint);
         Add(gameField,fileIcon,fileName,filePath);slots[0].Select=Button(gameField,"Dosya Seç","folder","gold",delegate{SelectSlot(0);});
         Add(ipField,serverIP);changeProxy=Button(connectionCard,"Değiştir","swap","outline",delegate{proxies.Focus();proxies.DroppedDown=true;});
         slots[0].Save=Button(connectionCard,"Kaydet","save","outline",delegate{SaveServer(0);UpdateConnectionDetails();});
@@ -49,7 +52,7 @@ partial class MainForm {
         slots[0].Server.SelectedIndexChanged+=delegate{var selected=slots[0].Server.SelectedItem as ServerProfile;if(selected!=null){serverIP.Text=selected.IP;Persist();}UpdateConnectionDetails();};serverIP.TextChanged+=delegate{Persist();UpdateConnectionDetails();};
         BuildProxyProbe();stateHeading.Text="Bağlantı Durumu";selectedProxyCaption.Text="Seçili Proxy";selectedServerCaption.Text="Sunucu";detailsIcons[0]=new PremiumIcon{Symbol="link"};detailsIcons[1]=new PremiumIcon{Symbol="database"};
         Add(stateCard,stateHeading,stateIcon,stateTitle,stateDescription,selectedProxyCaption,selectedProxyValue,selectedServerCaption,selectedServerValue,detailsIcons[0],detailsIcons[1],rules[1]);
-        managementHeading.Text="Proxy Yönetimi";Add(managementCard,managementHeading);add=slots[0].Add=Button(managementCard,"Proxy Ekle","plus","teal",AddProxy);load=Button(managementCard,"Liste İçe Aktar","upload","outline",LoadList);listLink=Button(managementCard,"Kayıtlı Proxyleri Gör  →","","link",delegate{ShowProxyList();});
+        managementHeading.Text="Proxy Yönetimi";Add(managementCard,managementHeading);add=slots[0].Add=Button(managementCard,"Proxy Ekle","plus","teal",AddProxy);load=Button(managementCard,"Liste İçe Aktar","upload","outline",LoadList);listLink=Button(managementCard,"Kayıtlı Proxyler  →","","link",delegate{ShowProxyList();});tcpTest=Button(managementCard,"TCP Testi  →","","link",delegate{ShowTcpTest();});fieldTips.SetToolTip(tcpTest,"Bir sunucuya doğrudan ve seçili proxy üzerinden bağlanmayı karşılaştırır.");
         Add(noticeCard,noticeIcon,status);footer.Text="●   Hazır";footerRight.Text="Bağlantı bilgileri bu bilgisayarda saklanır.";footerRight.TextAlign=ContentAlignment.MiddleRight;noticeCard.BorderColor=Palette.Gold;noticeCard.FillColor=Color.FromArgb(43,34,18);status.Text="Hazır. Client ve proxy seçerek başlayın.";
     }
     void BuildSettings(){
@@ -90,11 +93,21 @@ partial class MainForm {
             LayoutConnection(width-44,compact);LayoutSettings(contentWidth+16,compact);LayoutLogs(width,compact);
         }finally{foreach(var page in pages)page.ResumeLayout(true);ResumeLayout(true);}}
     void ConnectionPlace(Control control,float x,float y,float w,float h,float font=22,bool bold=false){Place(control,x,y*1.02f,w,h*1.02f,font,bold);}
+    void LayoutTabs(float left){
+        int count=preferences.Clients.Count;float room=left-28-222-16-96,each=Math.Min(142,room/count);
+        for(int i=0;i<clientTabs.Length;i++){
+            var tab=clientTabs[i];tab.Visible=i<count;tab.Selected=i==preferences.ActiveClient;
+            if(i<count){tab.Text=(each<112?"":"Client ")+preferences.Clients[i].Id;tab.AccessibleName="Client "+preferences.Clients[i].Id;}
+            ConnectionPlace(tab,28+(i<count?i:0)*each,18,each,56,each<112?22:24,true);tab.Invalidate();
+        }
+        ConnectionPlace(addClient,32+count*each,24,44,44,22);ConnectionPlace(closeClient,78+count*each,24,44,44,28);
+    }
+    void RenderTabs(){if(!initializing){LayoutTabs((ClientSize.Width/layoutScale-44)*.645f);SetBusy(engine!=null||starting);}}
     void LayoutConnection(float width,bool compact){
-        float left=compact?width:width*.645f,right=width-left-18;ConnectionPlace(connectionCard,12,20,left,764);ConnectionPlace(clientTitle,28,25,left-260,47,34,true);ConnectionPlace(clientBadge,left-222,27,194,45,20,true);
+        float left=compact?width:width*.645f,right=width-left-18;ConnectionPlace(connectionCard,12,20,left,764);LayoutTabs(left);ConnectionPlace(clientBadge,left-222,27,194,45,20,true);
         ConnectionPlace(proxyLabel,28,90,left-56,35,24,true);ConnectionPlace(proxies,28,132,left-250,60,24);ConnectionPlace(changeProxy,left-204,132,176,60,21);
         ConnectionPlace(serverLabel,28,216,left-56,35,24,true);ConnectionPlace(slots[0].Server,28,259,left-56,60,24);ConnectionPlace(gameLabel,28,343,left-56,35,24,true);
-        ConnectionPlace(gameField,28,385,left-56,90);ConnectionPlace(fileIcon,26,20,43,48);ConnectionPlace(fileName,104,18,left-368,30,24,true);ConnectionPlace(filePath,104,50,left-368,28,19);ConnectionPlace(slots[0].Select,left-250,14,180,62,21);ConnectionPlace(fileHint,28,489,left-56,30,19);
+        ConnectionPlace(gameField,28,385,left-56,90);ConnectionPlace(fileIcon,26,20,43,48);ConnectionPlace(fileName,104,18,left-368,30,24,true);ConnectionPlace(filePath,104,50,left-368,28,19);ConnectionPlace(slots[0].Select,left-250,14,180,62,21);ConnectionPlace(fileHint,28,489,left-426,30,19);ConnectionPlace(perClient,left-378,484,350,40,20);
         ConnectionPlace(ipLabel,28,540,left-56,35,24,true);ConnectionPlace(ipField,28,575,left-250,60);ConnectionPlace(serverIP,20,18,left-290,30,23);ConnectionPlace(slots[0].Save,left-204,575,176,60,21);
         float actionWidth=left-56,primaryWidth=actionWidth*.375f,stopWidth=actionWidth*.292f;ConnectionPlace(connect,28,666,primaryWidth,72,24,true);ConnectionPlace(stop,44+primaryWidth,666,stopWidth,72,23,true);ConnectionPlace(slots[0].Launch,64+primaryWidth+stopWidth,666,actionWidth-primaryWidth-stopWidth-36,72,23,true);
         float rightX=compact?12:30+left,rightY=compact?804:20;if(compact)right=left;
@@ -102,7 +115,7 @@ partial class MainForm {
         ConnectionPlace(stateIcon,right/2-29,82,58,60);ConnectionPlace(stateTitle,20,154,right-40,40,27,true);stateTitle.TextAlign=ContentAlignment.MiddleCenter;ConnectionPlace(stateDescription,30,204,right-60,55,19);stateDescription.TextAlign=ContentAlignment.TopCenter;ConnectionPlace(rules[1],30,270,right-60,1);
         ConnectionPlace(detailsIcons[0],32,292,24,24);ConnectionPlace(detailsIcons[1],32,330,24,24);ConnectionPlace(selectedProxyCaption,84,285,145,33,20);ConnectionPlace(selectedProxyValue,215,285,right-245,33,20);selectedProxyValue.TextAlign=ContentAlignment.MiddleRight;ConnectionPlace(selectedServerCaption,84,323,130,33,20);ConnectionPlace(selectedServerValue,215,323,right-245,33,20);selectedServerValue.TextAlign=ContentAlignment.MiddleRight;
         ConnectionPlace(latencyCaption,32,361,190,33,20);ConnectionPlace(latencyValue,224,361,right-254,33,20);ConnectionPlace(exitCaption,32,399,140,33,20);ConnectionPlace(exitValue,180,399,right-210,33,20);ConnectionPlace(countryCaption,32,437,140,33,20);ConnectionPlace(countryValue,180,437,right-210,33,20);
-        ConnectionPlace(managementCard,rightX,rightY+512,right,252);ConnectionPlace(managementHeading,30,25,right-60,42,29,true);ConnectionPlace(add,30,90,(right-80)/2,72,21,true);ConnectionPlace(load,50+(right-80)/2,90,(right-80)/2,72,20);ConnectionPlace(listLink,20,181,right-40,45,21,true);
+        ConnectionPlace(managementCard,rightX,rightY+512,right,252);ConnectionPlace(managementHeading,30,25,right-60,42,29,true);ConnectionPlace(add,30,90,(right-80)/2,72,21,true);ConnectionPlace(load,50+(right-80)/2,90,(right-80)/2,72,20);ConnectionPlace(listLink,20,181,right-220,45,21,true);ConnectionPlace(tcpTest,right-190,181,170,45,21,true);
         float noticeY=compact?rightY+784:802;ConnectionPlace(noticeCard,12,noticeY,width,60);ConnectionPlace(noticeIcon,20,17,27,27);ConnectionPlace(status,72,13,width-96,40,18);ConnectionPlace(footer,16,noticeY+77,320,30,18);ConnectionPlace(footerRight,Math.Max(360,width-490),noticeY+77,Math.Min(490,width-350),30,18);pages[0].AutoScrollMinSize=new Size(0,(int)((noticeY+122)*1.02f*layoutScale));
     }
     void LayoutSettings(float width,bool compact){
@@ -131,8 +144,9 @@ partial class MainForm {
         var server=slots[0].Server.SelectedItem as ServerProfile;string ip=serverIP.Text.Trim();
         selectedServerValue.Text=server!=null&&server.IP==ip?server.Name:ip.Length==0?"—":ip;
     }
-    string connectionState="";RelayStats traffic;DateTime launchedAt=DateTime.MaxValue;bool launchWarned;
-    bool LaunchUnseen{get{return ready&&launchedAt<DateTime.UtcNow.AddSeconds(-60)&&(traffic==null||traffic.BytesUp+traffic.BytesDown==0);}}
+    string connectionState="";RelayStats traffic;bool launchWarned;TrafficRates rates=new TrafficRates();long? latency;
+    void ResetTraffic(){traffic=null;launchWarned=false;rates=new TrafficRates();RefreshConnectionStatus();}
+    bool LaunchUnseen{get{return ready&&Tab.LaunchedAt<DateTime.UtcNow.AddSeconds(-60)&&(traffic==null||traffic.BytesUp+traffic.BytesDown==0);}}
     static string ByteText(long bytes){return bytes<1024?bytes+" B":bytes<1048576?(bytes/1024)+" KB":(bytes/1048576.0).ToString("F1")+" MB";}
     // Reports what the local bridge has actually carried; engine startup alone is never shown as success.
     internal static string TrafficState(bool starting,bool ready,RelayStats stats){
@@ -140,26 +154,27 @@ partial class MainForm {
         return stats.Verified>0?"verified":stats.LastError!=null?"error":"waiting";
     }
     void RefreshTraffic(){
-        if(relays==null||!ready)return;var previous=traffic;traffic=relays[0].Stats();
+        var proxy=proxies.SelectedItem as ProxyItem;if(!ready||(scope==null?relays==null:proxy==null))return;
+        var previous=traffic;double download=rates.Download,upload=rates.Upload;traffic=scope!=null?scope.Stats(proxy):relays[0].Stats();rates.Update(traffic.SampledAt,traffic.BytesUp,traffic.BytesDown);
         if(LaunchUnseen!=launchWarned){launchWarned=LaunchUnseen;if(launchWarned)Log(LogBook.Line("WARN","Launcher açılalı 60 saniye oldu, proxy üzerinden oyun trafiği geçmedi. Oyuna girildiyse oyun proxy kullanmıyor."));RefreshConnectionStatus();return;}
-        if(previous!=null&&previous.Verified==traffic.Verified&&previous.BytesUp==traffic.BytesUp&&previous.BytesDown==traffic.BytesDown&&previous.LastError==traffic.LastError)return;
+        if(previous!=null&&previous.Verified==traffic.Verified&&previous.BytesUp==traffic.BytesUp&&previous.BytesDown==traffic.BytesDown&&previous.LastError==traffic.LastError&&download==rates.Download&&upload==rates.Upload)return;
         RefreshConnectionStatus();
     }
     void SetText(Control control,string text){if(control.Text!=text)control.Text=text;}
     void RefreshConnectionStatus(){
-        if(stateTitle==null||stateTitle.IsDisposed)return;UpdateConnectionDetails();if(!ready)traffic=null;
+        if(stateTitle==null||stateTitle.IsDisposed)return;UpdateConnectionDetails();if(!ready){traffic=null;rates=new TrafficRates();}ShowLatency();
         string state=TrafficState(starting,ready,traffic),badge,title,description,foot;
         if(state=="starting"){badge="Başlatılıyor";title="Motor başlatılıyor";description="Proxy yapılandırması kontrol ediliyor.";foot="Başlatılıyor";}
-        else if(state=="verified"){badge="Proxy aktif";title="Oyun proxy üzerinden bağlı";description=traffic.Verified+" bağlantı · ↓ "+ByteText(traffic.BytesDown)+" · ↑ "+ByteText(traffic.BytesUp);foot="Proxy aktif";}
+        else if(state=="verified"){badge="Proxy aktif";title="Oyun proxy üzerinden bağlı";description=traffic.Verified+" bağlantı · ↓ "+ByteText(traffic.BytesDown)+" · ↑ "+ByteText(traffic.BytesUp)+"\nHız: ↓ "+TrafficRates.Text(rates.Download)+" · ↑ "+TrafficRates.Text(rates.Upload);foot="Proxy aktif";}
         else if(state=="error"){badge="Proxy hatası";title="Proxy bağlantısı kurulamadı";description=Char.ToUpper(traffic.LastError[0],System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))+traffic.LastError.Substring(1)+".";foot="Proxy hatası";}
-        else if(state=="waiting"){badge="Doğrulanmadı";title="Oyun bağlantısı bekleniyor";description=LaunchUnseen?"Henüz oyun trafiği yok. Oyuna girdiyseniz oyun proxy kullanmıyor; logu inceleyin.":"Motor hazır. Proxy üzerinden henüz oyun trafiği geçmedi.";foot="Motor hazır";}
+        else if(state=="waiting"){badge="Doğrulanmadı";title="Oyun bağlantısı bekleniyor";description=LaunchUnseen?"Henüz oyun trafiği yok. Oyuna girdiyseniz oyun proxy kullanmıyor; logu inceleyin.":scope!=null?"Motor hazır. Bu sekmenin proxysini kullanan client bekleniyor.":"Motor hazır. Proxy üzerinden henüz oyun trafiği geçmedi.";foot="Motor hazır";}
         else{badge="Bağlı değil";title="Bağlantı bekleniyor";description="Proxy ve oyun dosyasını seçerek bağlantıyı başlatın.";foot="Hazır";}
         SetText(clientBadge,badge);SetText(stateTitle,title);SetText(stateDescription,description);SetText(footer,"●   "+foot);
         if(state!=connectionState){
             connectionState=state;ColorState();
             if(state=="verified")status.Text="Oyun trafiği proxy üzerinden geçiyor.";
             else if(state=="error")status.Text="Proxy hatası: "+traffic.LastError+".";
-            else if(state=="waiting"&&!starting)status.Text="Motor hazır. Oyunu açın; trafik proxy üzerinden geçince burada görünecek.";
+            else if(state=="waiting"&&!starting)status.Text=ReadyText;
         }
         changeProxy.Enabled=proxies.Enabled;
     }
@@ -191,10 +206,26 @@ partial class MainForm {
         int index=list.SelectedIndex;if(!proxies.Enabled||index<0)return;
         if(MessageBox.Show(this,list.Items[index]+" listeden silinsin mi?","NiyaziSUGAR Proxy",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
         int selected=proxies.SelectedIndex;proxyLoading=true;
-        try{proxies.Items.RemoveAt(index);list.Items.RemoveAt(index);proxies.SelectedIndex=Math.Min(selected>index?selected-1:selected,proxies.Items.Count-1);list.SelectedIndex=Math.Min(index,list.Items.Count-1);}
+        try{proxies.Items.RemoveAt(index);list.Items.RemoveAt(index);ClientTabs.ProxyRemoved(preferences,index,proxies.Items.Count);proxies.SelectedIndex=Math.Min(selected>index?selected-1:selected,proxies.Items.Count-1);list.SelectedIndex=Math.Min(index,list.Items.Count-1);}
         finally{proxyLoading=false;}
-        SaveProxies();UpdateConnectionDetails();if(index==selected)ResetProxyProbe();
+        SaveProxies();Persist();UpdateConnectionDetails();if(index==selected){ResetProxyProbe();ResetTraffic();}
     }
     void ShowProxyList(){using(var dialog=new Form{Text="NiyaziSUGAR · Proxy Listesi",ClientSize=new Size(600,430),StartPosition=FormStartPosition.CenterParent,BackColor=Palette.Background,ForeColor=Palette.Text}){var list=new ListBox{Dock=DockStyle.Fill,BackColor=Palette.Field,ForeColor=Palette.Text,Font=new Font("Segoe UI",12),BorderStyle=BorderStyle.None};foreach(var item in proxies.Items)list.Items.Add(item);if(proxies.SelectedIndex>=0)list.SelectedIndex=proxies.SelectedIndex;var panel=new Panel{Dock=DockStyle.Bottom,Height=62,BackColor=Palette.Card};var choose=Button(panel,"Seç","check","primary",delegate{if(proxies.Enabled&&list.SelectedIndex>=0){proxies.SelectedIndex=list.SelectedIndex;dialog.Close();}});choose.SetBounds(430,12,150,40);choose.Enabled=proxies.Enabled;var remove=Button(panel,"Sil","","danger",delegate{RemoveProxy(list);});remove.SetBounds(20,12,120,40);remove.Enabled=proxies.Enabled;list.DoubleClick+=delegate{choose.PerformClick();};dialog.Controls.Add(list);dialog.Controls.Add(panel);dialog.ShowDialog(this);}}
+    void ShowTcpTest(){
+        var proxy=proxies.SelectedItem as ProxyItem;if(proxy==null){Error(new Exception("Önce bir proxy seçin."));return;}
+        using(var dialog=new Form{Text="NiyaziSUGAR · TCP Testi",ClientSize=new Size(600,470),StartPosition=FormStartPosition.CenterParent,BackColor=Palette.Background,ForeColor=Palette.Text,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false}){
+            dialog.Controls.Add(new Label{Text="Sunucuya doğrudan ve "+proxy+" üzerinden bağlanmayı karşılaştırır.\nOyun hesabı veya oyun verisi gönderilmez. Hedefler (IP:PORT, her satıra bir):",Bounds=new Rectangle(20,14,560,44)});
+            var targets=new TextBox{Multiline=true,Bounds=new Rectangle(20,62,560,76),BackColor=Palette.Field,ForeColor=Palette.Text,BorderStyle=BorderStyle.FixedSingle,Text=String.IsNullOrWhiteSpace(preferences.TestTargets)?TcpComparison.Alpar2:preferences.TestTargets};
+            var report=new TextBox{Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Bounds=new Rectangle(20,200,560,250),BackColor=Palette.Field,ForeColor=Palette.Text,BorderStyle=BorderStyle.FixedSingle,Font=new Font("Consolas",10),Text="Varsayılan hedefler ALPAR2 sunucularıdır; kendi sunucunuzu yazabilirsiniz."};
+            PremiumButton run=null;run=Button(dialog,"Karşılaştır","refresh","primary",async delegate{
+                try{
+                    var list=TcpComparison.Parse(targets.Text);preferences.TestTargets=targets.Text;Persist();run.Enabled=false;report.Text="Ölçülüyor… (en çok 15 saniye)";
+                    string result=await TcpComparison.Run(proxy,list);Log("TCP testi · proxy "+proxy+Environment.NewLine+result);if(dialog.IsDisposed)return;report.Text=result+"\r\nBağlantı açılması oyuna girişin çalıştığını kanıtlamaz.";
+                }catch(Exception ex){if(!dialog.IsDisposed)report.Text=ex.Message;}
+                finally{if(!dialog.IsDisposed)run.Enabled=true;}
+            });run.SetBounds(400,148,180,40);
+            dialog.Controls.Add(targets);dialog.Controls.Add(report);dialog.ShowDialog(this);
+        }
+    }
     protected override void Dispose(bool disposing){if(disposing){if(logTimer!=null)logTimer.Dispose();fieldTips.Dispose();}base.Dispose(disposing);if(disposing)foreach(var font in designFonts.Values)font.Dispose();}
 }

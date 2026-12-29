@@ -29,7 +29,7 @@ static class Updates {
             var http=request as HttpWebRequest;if(http!=null)http.ReadWriteTimeout=30000;return request;
         }
     }
-    static WebClient Client() {
+    internal static WebClient Client() {
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         WebClient c=new TimedClient();c.Headers["User-Agent"]="NiyazisugarProxy/"+Current;c.Headers["Accept"]="application/vnd.github+json";return c;
     }

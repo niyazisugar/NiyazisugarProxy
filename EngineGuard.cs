@@ -10,12 +10,15 @@ static class EngineGuard {
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]static extern IntPtr CreateJobObject(IntPtr security,string name);
     [DllImport("kernel32.dll",SetLastError=true)]static extern bool SetInformationJobObject(IntPtr job,int kind,ref Extended value,int size);
     [DllImport("kernel32.dll",SetLastError=true)]static extern bool AssignProcessToJobObject(IntPtr job,IntPtr process);
-    static IntPtr job; // Deliberately kept open: Windows ends the engine when this handle closes.
-    public static bool Attach(Process process) {
+    static IntPtr job,scopeJob; // Deliberately kept open: Windows ends the engine when this handle closes.
+    public static bool Attach(Process process) {return Attach(process,ref job,0x2000);} // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    // The per-client engine starts the games itself; SILENT_BREAKAWAY_OK keeps them out of the job, so they survive it.
+    public static bool AttachScope(Process process) {return Attach(process,ref scopeJob,0x3000);}
+    static bool Attach(Process process,ref IntPtr job,uint flags) {
         try{
             if(job==IntPtr.Zero){
                 IntPtr created=CreateJobObject(IntPtr.Zero,null);if(created==IntPtr.Zero)return false;
-                var limits=new Extended();limits.Limits.Flags=0x2000; // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+                var limits=new Extended();limits.Limits.Flags=flags;
                 if(!SetInformationJobObject(created,9,ref limits,Marshal.SizeOf(typeof(Extended))))return false;
                 job=created;
             }

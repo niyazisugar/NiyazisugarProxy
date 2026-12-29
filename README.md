@@ -92,3 +92,7 @@ Each engine start uses a unique TUN adapter name, so an adapter left registered 
 ## v1.5.3
 
 Supersedes the earlier destination-only behavior: every TCP connection of a recognized game process uses the proxy, whatever server IP is configured. The IP only adds connections whose process Windows did not report. All programs in the launcher's folder and subfolders are recognized, except when that folder is a shared location such as the desktop, Downloads or a drive root. Launcher downloads therefore also use the proxy. If no traffic is seen 60 seconds after launch, the status card says so.
+
+## v1.5.4
+
+v1.5.3 sent launcher downloads through the proxy, and update hosts can refuse proxy addresses (HTTP 403). The selected launcher now uses the normal connection. Other programs in the game folder use the proxy for TCP, except web ports 80 and 443, which use the normal connection. A configured server IP always uses the proxy, for every program and port. A game that runs inside the launcher executable itself therefore needs its server IP.

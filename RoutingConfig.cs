@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
-class ClientRoute { public ProxyItem Proxy; public string[] Patterns; public string IP,Tag; }
+class ClientRoute { public ProxyItem Proxy; public string[] Patterns; public string IP,Tag,Launcher; }
 static class RoutingConfig {
     public static Dictionary<string,object> D(params object[] pairs) {
         var result=new Dictionary<string,object>();for(int i=0;i<pairs.Length;i+=2)result.Add((string)pairs[i],pairs[i+1]);return result;

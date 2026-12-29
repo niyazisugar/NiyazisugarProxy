@@ -107,4 +107,8 @@ bağlantıda yeni bir sanal ağ adı kullanılır.
 v1.5.3: Oyun klasöründeki (alt klasörler dahil) bütün programlar proxy'yi kullanır;
 client dosyasının adı önemli değildir. Klasör masaüstü veya İndirilenler'in kendisiyse
 yalnızca seçilen dosyalar yönlendirilir. Yanlış sunucu IP'si oyunu artık proxy dışına
-çıkarmaz. Launcher'ın indirdiği oyun güncellemeleri de proxy üzerinden iner.
+çıkarmaz.
+
+v1.5.4: Launcher ve oyun güncellemeleri normal internetten iner (403 hatası giderildi).
+Oyun klasöründeki diğer programların oyun bağlantıları proxy'yi kullanır; web (80/443)
+bağlantıları normal internetten çıkar. Sunucu IP'si yazılıysa o adres hep proxy'den gider.

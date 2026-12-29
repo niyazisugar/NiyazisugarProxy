@@ -44,6 +44,28 @@ static class RelayTests {
     }
     static void Until(Func<bool> condition,string message){var timer=Stopwatch.StartNew();while(!condition()){if(timer.ElapsedMilliseconds>5000)throw new Exception(message);Thread.Sleep(20);}}
     static int StartServer(Action<NetworkStream> handler,List<TcpListener> open){var listener=new TcpListener(IPAddress.Loopback,0);listener.Start();open.Add(listener);var thread=new Thread(delegate(){try{while(true){var client=listener.AcceptTcpClient();var worker=new Thread(delegate(){try{using(client)handler(client.GetStream());}catch(Exception){}});worker.IsBackground=true;worker.Start();}}catch(Exception){}});thread.IsBackground=true;thread.Start();return ((IPEndPoint)listener.LocalEndpoint).Port;}
+    static bool Echoes(string address,int port){
+        for(int attempt=0;attempt<3;attempt++)try{using(var socket=new TcpClient()){socket.ReceiveTimeout=4000;var pending=socket.BeginConnect(IPAddress.Parse(address),port,null,null);if(!pending.AsyncWaitHandle.WaitOne(4000))continue;socket.EndConnect(pending);var stream=socket.GetStream();stream.WriteByte(41);if(stream.ReadByte()==42)return true;}}catch(Exception){Thread.Sleep(300);}
+        return false;
+    }
+    // The test proxy cannot answer HTTP, so a real reply proves the connection bypassed it.
+    static bool Web(){
+        for(int attempt=0;attempt<5;attempt++)try{using(var socket=new TcpClient()){socket.ReceiveTimeout=8000;socket.Connect("github.com",80);var stream=socket.GetStream();var request=Encoding.ASCII.GetBytes("HEAD / HTTP/1.0\r\nHost: github.com\r\n\r\n");stream.Write(request,0,request.Length);if(Encoding.ASCII.GetString(Read(stream,5))=="HTTP/")return true;}}catch(Exception){Thread.Sleep(500);}
+        return false;
+    }
+    static void WithTunnel(string binary,Dictionary<string,object> config,Action action){
+        string file=Path.GetTempFileName();var output=new StringBuilder();var ready=new ManualResetEvent(false);
+        try{
+            File.WriteAllText(file,new JavaScriptSerializer().Serialize(config),new UTF8Encoding(false));
+            using(var engine=new Process{StartInfo=new ProcessStartInfo(binary,"run -c "+Updates.Quote(file)){UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true,RedirectStandardOutput=true}}){
+                DataReceivedEventHandler read=delegate(object sender,DataReceivedEventArgs e){if(e.Data==null)return;lock(output)output.AppendLine(e.Data);if(e.Data.Contains("sing-box started"))ready.Set();};
+                engine.OutputDataReceived+=read;engine.ErrorDataReceived+=read;engine.Start();engine.BeginOutputReadLine();engine.BeginErrorReadLine();
+                try{if(!ready.WaitOne(45000))throw new Exception("Tunnel start failed");action();}
+                catch(Exception ex){lock(output)throw new Exception(ex.Message+"\n"+output);}
+                finally{if(!engine.HasExited)engine.Kill();engine.WaitForExit(5000);}
+            }
+        }finally{File.Delete(file);}
+    }
     // Windows only: opens the real tunnel, sends this process through relay and proxy, kills the engine
     // the way the Stop button does and starts again immediately.
     public static void VerifyTunnel(string binary,string adapter){
@@ -68,6 +90,21 @@ static class RelayTests {
                     }
                 }finally{File.Delete(file);}
             }
+            // As the launcher, this process must use the normal connection except towards the server IP.
+            var launcher=new ClientRoute{Proxy=new ProxyItem{Host="127.0.0.1",Port=1},Patterns=new string[]{"(?i)^"+System.Text.RegularExpressions.Regex.Escape(self)+"$"},IP="203.0.113.8",Tag="game-proxy-1",Launcher=self};
+            live.Update(new ClientRoute[]{launcher,null});
+            WithTunnel(binary,live.Config(new int[]{relay.Port,unused.Port},adapter),delegate{
+                if(!Web())throw new Exception("Launcher download did not use the normal connection");
+                if(!Echoes("203.0.113.8",5000))throw new Exception("Server IP of a launcher did not use the proxy");
+                if(Echoes("203.0.113.99",5000))throw new Exception("Launcher traffic to another address used the proxy");
+            });
+            Console.WriteLine("Launcher downloads use the normal connection; its server IP uses the proxy.");
+            launcher.Launcher=null;live.Update(new ClientRoute[]{launcher,null});
+            WithTunnel(binary,live.Config(new int[]{relay.Port,unused.Port},adapter),delegate{
+                if(!Web())throw new Exception("Patcher web download did not use the normal connection");
+                if(!Echoes("203.0.113.99",5000))throw new Exception("Game traffic did not use the proxy");
+            });
+            Console.WriteLine("Patcher web downloads use the normal connection; game ports use the proxy.");
         }}finally{foreach(var server in servers)server.Stop();}
         Console.WriteLine("Real Windows tunnel restart and process routing test passed.");
     }

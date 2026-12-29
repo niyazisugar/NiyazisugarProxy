@@ -1,129 +1,20 @@
-﻿NIYAZISUGARPROXY — Windows x64
+﻿NIYAZISUGAR PROXY — Windows x64
 
-1. ZIP'in tamamini yeni bir klasore cikartin.
-2. NiyazisugarProxy.exe'yi acin. Yonetici iznini kabul edin.
-3. Proxy listenizi Liste yukle ile secin, oyun .exe / .bin dosyalarini secin.
-   Birden fazla dosya secilebilir. Yalnizca BIN secerseniz acilan ikinci
-   pencerede launcher EXE'yi secin. Hepsi ayni oyun klasorunde olmali.
-4. Baglan, ardindan Oyunu ac.
-Python veya tarayici gerekmez. .NET Framework 4.x gerekir.
-Pakette sing-box 1.14.2 windows-amd64 motoru bulunur (resmi SagerNet surumu).
+KURULUM
+1. ZIP'in tamamını yeni bir klasöre çıkarın.
+2. NiyazisugarProxy.exe'yi açın ve yönetici iznini kabul edin.
+Eski sürümden güncelleyenlerin proxy listesi ve oyun dosyası otomatik taşınır.
 
-Uygulama acilista GitHub'dan yeni surumu kontrol eder.
-Guncelle dugmesi varsa oyunlari kapatip Baglantiyi Durdur ile sonlandirin.
-Guncelle'ye basin. EXE'nin SHA256 degeri dogrulanir; uygulama yeniden baslar.
-Internet yoksa mevcut uygulamayi kullanabilirsiniz.
-Guncelleme yalnizca NiyazisugarProxy.exe'yi degistirir; sing-box ve proxy
-listeleri korunur. Son EXE NiyazisugarProxy.exe.previous olarak yedeklenir.
-Guncelleme acilista uyumsuzsa bu yedegi kopyalayip .exe olarak kullanabilirsiniz.
-Eski motor varsa sonraki Baglan isleminde SHA256 ile dogrulanmis 1.14.2 otomatik indirilir. Ilk indirme icin internet gerekir.
+KULLANIM
+1. Açık oyunları kapatın.
+2. Bağlan'a basın. İlk seferde motor indirilir ve doğrulanır.
+3. Sekmede proxyyi ve oyun dosyasını seçip Client aç'a basın.
+4. Başka proxy için + ile yeni sekme açıp aynısını yapın. Aynı EXE kullanılabilir.
+Yalnızca Client aç ile açılan clientler proxy kullanır.
 
-YONLENDIRME
-Secilen launcher ve ayni klasordeki metin2client.bin / sezar2client.bin
-varsa tam dosya yollarina gore proxy kuralina dahildir.
-Baska klasordeki diger sunucu clientleri direct cikar.
-Baska isimli veya alt klasordeki oyun islemleri otomatik eslesmez.
-Oyunu actiktan sonra sag ustte "Proxy aktif" yazisini bekleyin.
-Motor hazir yazisi tek basina oyunun proxy kullandigini gostermez.
-
-Anti-cheat ve gercek oyun baglantisi test edilmedi.
-Yerel TUN sistemi diger uygulamalari direct cikisindan isleyebilir.
-DNS direct Cloudflare DoH kullanir; IPv4 cevaplari tum uygulamalari etkiler. Kill switch yoktur; motor kapanirsa oyun
-normal IP ile baglanabilir. Durdurmadan once oyunu kapatin.
-Proxy sifresi gecici motor ayarina yazilmaz.
-Proxy adreslerinin SOCKS5 olmasi gerekir. Oyun icin yalnizca TCP desteklenir.
+BİLİNMESİ GEREKENLER
+- Çoklu proxy modunda yalnızca IPv4 TCP proxyden geçer.
+- Motorun WinDivert ağ sürücüsüne antivirüs veya oyun koruması itiraz edebilir.
+- Durdur'a basınca oyun kapanmaz; yeni bağlantılar normal IP ile açılır.
 
 Kaynak: https://github.com/niyazisugar/NiyazisugarProxy
-Motor kaynagi: https://github.com/SagerNet/sing-box/tree/v1.14.2
-Motor lisansi: SING-BOX-LICENSE.txt
-
-1.1.0: socksproject kaynaklarindan fiziksel arayuz secimi ve DNS davranisi
-uyarlandi. Sunucu IP alani istege baglidir; bosken surec yolu kurallari
-kullanilir. Sezar2 icin kaynak projedeki IP: 185.128.114.39. IP alanini
-doldurursaniz o IP'ye giden TUM uygulamalarin TCP baglantisi proxy kullanir.
-Surec erisim engeli kaldirilmaz. Diger serverler icin dogrulanmis IP gerekir.
-
-1.1.4: Otomatik tanilama gonderimi kaldirildi. Uygulama acilinca gercek
-Windows Masaustu konumunda NiyazisugarProxy-Loglar klasoru ve TXT kaydi
-olusturur. Log klasorunu ac dugmesiyle dosyaya ulasip sohbete yukleyin.
-Sifreler temizlenir; kayitlar internete otomatik gonderilmez.
-
-
-v1.2.0
-- Ayarlar: karanlık/açık tema ve Mor/Mavi/Yeşil vurgu.
-- Sunucu IP'sini girip IP'yi kaydet ile Sezar2 gibi bir ad verin.
-- Sonraki açılışta sunucu IP'si, client yolları ve tema hatırlanır.
-- 2. client etkin: ayrı oyun klasörü, ayrı proxy ve ayrı Oyunu aç düğmesi.
-- Aynı sunucu IP'sine iki farklı proxy için süreç eşleşmesi zorunludur.
-  Koruma süreç okumayı engellerse iki client modu çalışmayabilir.
-  Süreci bulunamayan ortak sunucu TCP bağlantıları engellenir.
-- Aynı EXE/BIN yolu iki farklı proxyye atanamaz; ayrı klasörleri seçin.
-- Loglar masaüstünde NiyazisugarProxy-Loglar klasöründedir.
-
-v1.2.1: Pencereyi kenarlarından/köşelerinden sürükleyerek boyutlandırın.
-Son boyut hatırlanır. Küçük pencerede client alanları alt alta geçer;
-iki client etkinse aşağı kaydırarak ikinci client ve bağlantı düğmelerine ulaşın.
-
-v1.3.0: Her clientin kendi Bağlan / Durdur / Proxy ekle düğmesi vardır.
-İlk client bağlıyken 2. clienti etkinleştirip dosya ve proxy seçebilirsiniz.
-İkinci slotun eklenmesi motoru yeniden başlatmaz. Kurallar birkaç saniyede uygulanır.
-Aynı sunucu IP'sinde süreç okumayı engelleyen koruma, yeni/yeniden bağlantıları
-engelleyebilir. Mevcut TCP bağlantıları korunur; oyun üzerinde test gereklidir.
-Bu sürümde client köprüleri TCP destekler; UDP client trafiği desteklenmez.
-
-v1.3.1: Proxy listesi ve seçilen proxy otomatik kaydedilir.
-Kapatıp açınca liste geri gelir. İlk güncellemeden sonra listeyi bir kez yükleyin.
-Kayıt bu bilgisayardaki Windows hesabına bağlı şifrelemeyle korunur.
-İkinci client kullanmayacaksanız 2. client etkin seçeneğini kapalı bırakın.
-
-v1.4.0 — NiyaziSUGAR arayüzü
-Bağlantı: tek client, proxy/sunucu/oyun dosyası/IP kaydı ve bağlantı işlemleri.
-Ayarlar: tema, vurgu rengi, önizleme, gerçek sürüm ve log klasörü.
-Loglar: arama, seviye filtresi, otomatik kaydırma ve görünümü duraklatma.
-Görünümü duraklatmak bağlantıyı veya dosyaya kayıt işlemini durdurmaz.
-Kayıtlı proxy ve sunucu bilgileri önceki sürümle aynı yerde korunur.
-Motor hazır olması, oyun bağlantısının proxyden geçtiğini doğrulamaz;
-doğrulanmamış bağlantı başarılı gösterilmez.
-
-v1.5.0 — Bağlantı güvenilirliği
-- Proxy köprüsü yeniden yazıldı: askıda kalan bağlantılar yenilerini engellemez,
-  bağlantı kapanırken gelen son veriler kaybolmaz, küçük paketler bekletilmez.
-- "Proxy aktif" yalnızca proxy üzerinden gerçekten veri geldiğinde görünür.
-  Sunucu IP'si yazılıysa o IP'ye bağlanan başka uygulamalar da sayılır.
-- Şifre yanlış, proxy kapalı veya SOCKS5 değil gibi hatalar ekranda yazar.
-- Kabul edilen proxy biçimleri: adres:port, adres:port:kullanıcı:şifre,
-  kullanıcı:şifre@adres:port. Başında socks5:// ve alan adı olabilir.
-- Listede bozuk satır varsa yalnızca o satır atlanır.
-- Proxy Listesi penceresinden kayıtlı proxy silinebilir.
-- Uygulama çökerse motor da kapanır; ikinci kopya açılmaz.
-- Güncelleme kontrolü Bağlan düğmesini kilitlemez.
-
-v1.5.1: 1.5.0 paketinin Windows'ta açılmamasına yol açan derleme hatası giderildi.
-Beklenmeyen hatalar artık ekranda gösterilir.
-
-v1.5.2: "Halen varolan bir dosya oluşturulamaz" bağdaştırıcı hatasına karşı her
-bağlantıda yeni bir sanal ağ adı kullanılır.
-
-v1.5.3: Oyun klasöründeki (alt klasörler dahil) bütün programlar proxy'yi kullanır;
-client dosyasının adı önemli değildir. Klasör masaüstü veya İndirilenler'in kendisiyse
-yalnızca seçilen dosyalar yönlendirilir. Yanlış sunucu IP'si oyunu artık proxy dışına
-çıkarmaz.
-
-v1.5.4: Launcher ve oyun güncellemeleri normal internetten iner (403 hatası giderildi).
-Oyun klasöründeki diğer programların oyun bağlantıları proxy'yi kullanır; web (80/443)
-bağlantıları normal internetten çıkar. Sunucu IP'si yazılıysa o adres hep proxy'den gider.
-
-v1.6.0 — Her cliente ayrı proxy
-- Bağlantı sayfasında + ile yeni client sekmesi açın (en çok 8). Her sekme kendi
-  proxysini, oyun dosyasını ve sunucu IP'sini hatırlar.
-- "Client başına ayrı proxy" açıkken: Bağlan'a basın, sekmede proxy seçin, Oyunu Aç'a
-  basın. Sonra diğer sekmeye geçip aynısını yapın. Aynı EXE birden çok açılabilir.
-- Yalnızca Oyunu Aç ile açılan clientler proxy kullanır. Elle açılan oyun normal
-  internetten bağlanır.
-- İlk kullanımda ek motor indirilir ve doğrulanır. İçindeki WinDivert ağ sürücüsüne
-  bazı antivirüsler veya oyun korumaları itiraz edebilir. O durumda seçeneği kapatıp
-  normal modu kullanın; normal mod değişmedi.
-- Bu modda yalnızca IPv4 TCP proxyden geçer. Web (80/443) normal internetten çıkar;
-  sunucu IP'si yazılıysa o adres hep proxyden gider.
-- Bağlantı durumunda anlık hız ve kalite görünür. TCP Testi, bir sunucuya doğrudan ve
-  proxy üzerinden bağlanmayı karşılaştırır.

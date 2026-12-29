@@ -1,18 +1,10 @@
 # Source provenance
 
-Adapted at the user's explicit request from buraakoztoprak/socksproject:
-https://github.com/buraakoztoprak/socksproject
+buraakoztoprak/socksproject, tag v2.0.21, commit 2458c858715684b81d5578190697d98593cb0fba. The repository owner states that the author permits this use.
 
-NetworkRoutes.cs follows native/NeviSocks/NetworkRoutes.cs (physical IPv4 route and Windows alias selection).
-RoutingConfig.cs adapts native/NeviSocks/Core.cs and NeviSOCKS.ps1 (TUN, DNS and outbound binding). NiyazisugarProxy keeps its own updater, UI and selected client paths. The source's fixed Sezar2 destination exception is optional instead of globally enabled.
+- `app/` is native/NeviSocks and `helper/` is native/NeviAppScope.
+- `socks/app-scope/2.0.20/` holds the author's engine package byte for byte (ZIP SHA-256 618d8ac7569bca69585c1caecd69f905cff11efd116ea86b167e66e3493f5c87), including the licenses of WinDivert and TraceEvent.
 
-The engine remains unmodified official sing-box 1.14.2; its source and license are linked in README.md and bundled in the installer ZIP.
+Changes in `app/`: application name, data folder and window title; updates and engine downloads come from this repository's releases and commits; a quiet update check at startup; PreviousVersion.cs imports 1.x settings; EngineBootstrap.cs finds or downloads sing-box for installations that lack `engine/sing-box.exe`.
 
-## Version 2.0.21 (adapted in v1.6.0)
-
-Source state: commit 2458c858715684b81d5578190697d98593cb0fba. The interface was not taken over.
-
-- scope/ adapts native/NeviAppScope (per-client proxy sessions, WinDivert redirection, process events, socket audit, half-close handling) and its tests. Changes: requests, metrics and logs use the standard streams, so credentials are not written to disk; web ports stay direct except towards the configured server IP; other programs are not logged; a started process is known immediately.
-- ScopeBundle.cs adapts AppScopeBundle.cs. The engine is built from this repository and downloaded from this repository's own release.
-- ClientTabs.cs, TrafficRates.cs and TcpComparison.cs adapt the files of the same purpose.
-- NetworkRoutes, the engine self-loop guard and the TUN mode were already present.
+The TUN mode uses the unmodified official sing-box 1.14.2 (GPL): https://github.com/SagerNet/sing-box/tree/v1.14.2

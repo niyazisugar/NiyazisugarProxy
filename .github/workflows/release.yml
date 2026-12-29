@@ -1,85 +1,97 @@
 name: Windows build and release
 on:
   push:
-    branches: [main, 'scope-*']
+    branches: [main, test-build]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: windows-release
+  group: windows-release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - name: Build and package the per-client engine
+      - name: Compile
         shell: pwsh
-        run: ./scope/package.ps1 *>&1 | Tee-Object ci-step.txt
-      - name: Compile app and run update tests
-        shell: pwsh
-        run: ./build.ps1 *>&1 | Tee-Object ci-step.txt
-      - name: Test the per-client engine with two proxies
-        timeout-minutes: 4
-        shell: pwsh
-        run: ./scope/test.ps1 *>&1 | Tee-Object ci-step.txt
-      - name: Verify and capture native desktop screens
-        timeout-minutes: 4
+        run: ./app/build.ps1 -OutputDirectory dist *>&1 | Tee-Object ci-step.txt
+      - name: Application tests and real window
         shell: pwsh
         run: |
-          Set-DisplayResolution -Width 1920 -Height 1440 -Force
-          & ./dist/Tests.exe --ui-smoke *>&1 | Tee-Object ci-step.txt
-          if ($LASTEXITCODE -ne 0) { throw 'Desktop UI verification failed' }
-      - name: Package official proxy engine
+          function Run($arguments, $report, $seconds) {
+            $app = Start-Process (Resolve-Path dist/NiyazisugarProxy.exe) -ArgumentList $arguments -PassThru
+            if (!$app.WaitForExit($seconds * 1000)) { $app.Kill(); throw "Timed out: $arguments" }
+            if (Test-Path $report) { Get-Content $report | Tee-Object ci-step.txt }
+            if ($app.ExitCode -ne 0) { throw "Failed: $arguments" }
+          }
+          $r = "$PWD\results"; New-Item -ItemType Directory $r | Out-Null
+          Run "--connection-test-selftest `"$r\tcp.txt`"" "$r\tcp.txt" 20
+          Run "--self-test `"$r\self.txt`"" "$r\self.txt" 90
+          Run "--smoke `"$r\smoke.txt`"" "$r\smoke.txt" 15
+          if (!(Test-Path "$r\smoke.txt")) { throw 'Window did not open' }
+      - name: Two proxies through the published engine
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          $ErrorActionPreference = 'Stop'
-          $r = gh api repos/SagerNet/sing-box/releases/tags/v1.14.2 | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0) { throw 'Engine release lookup failed' }
-          $a = $r.assets | Where-Object name -eq 'sing-box-1.14.2-windows-amd64.zip'
-          if (!$a -or $a.digest -notmatch '^sha256:[a-fA-F0-9]{64}$') { throw 'Engine checksum missing' }
-          Invoke-WebRequest $a.browser_download_url -OutFile engine.zip
-          $hash = (Get-FileHash engine.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($hash -ne $a.digest.Substring(7).ToLowerInvariant()) { throw 'Engine checksum mismatch' }
-          Expand-Archive engine.zip engine
-          $bin = Get-ChildItem engine -Filter sing-box.exe -Recurse | Select-Object -First 1
-          if (!$bin) { throw 'Engine executable missing' }
-          Copy-Item $bin.FullName dist/sing-box.exe
-          & ./dist/Tests.exe --config-check ./dist/sing-box.exe
-          if ($LASTEXITCODE -ne 0) { throw 'Engine config check failed' }
-          Invoke-WebRequest 'https://raw.githubusercontent.com/SagerNet/sing-box/v1.14.2/LICENSE' -OutFile dist/SING-BOX-LICENSE.txt
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          & $csc /nologo /target:exe /out:results\Fixture.exe tests\MultiProxyFixture.cs
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture compile failed' }
+          $app = Start-Process (Resolve-Path dist/NiyazisugarProxy.exe) -ArgumentList "--multi-test - `"$PWD\results\Fixture.exe`" `"$PWD\results\multi.txt`"" -PassThru
+          if (!$app.WaitForExit(120000)) { $app.Kill(); throw 'Multi-proxy test timed out' }
+          Get-Content results\multi.txt | Tee-Object ci-step.txt
+          if ($app.ExitCode -ne 0) { throw 'Multi-proxy test failed' }
+      - name: Update from the versions that people have installed
+        shell: pwsh
+        run: |
+          $new = (Get-FileHash dist/NiyazisugarProxy.exe).Hash.ToLowerInvariant()
+          foreach ($old in '1.5.4', '1.6.0') {
+            $dir = "$PWD\results\from-$old"; New-Item -ItemType Directory $dir, "$dir\stage" | Out-Null
+            Invoke-WebRequest "https://github.com/niyazisugar/NiyazisugarProxy/releases/download/v$old/NiyazisugarProxy.exe" -OutFile "$dir\NiyazisugarProxy.exe"
+            Copy-Item "$dir\NiyazisugarProxy.exe" "$dir\stage\installer.exe"
+            Copy-Item dist/NiyazisugarProxy.exe "$dir\stage\NiyazisugarProxy.exe"
+            $p = Start-Process "$dir\stage\installer.exe" -ArgumentList "--apply-update 2147483647 `"$dir\stage\NiyazisugarProxy.exe`" `"$dir\NiyazisugarProxy.exe`" $new" -PassThru
+            if (!$p.WaitForExit(40000)) { $p.Kill(); throw "Updater of $old did not finish" }
+            if ((Get-FileHash "$dir\NiyazisugarProxy.exe").Hash.ToLowerInvariant() -ne $new) { throw "Update from $old did not install" }
+            $shown = $null
+            for ($i = 0; $i -lt 40 -and !$shown; $i++) { Start-Sleep -Milliseconds 500; $shown = Get-Process NiyazisugarProxy -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$dir\NiyazisugarProxy.exe" -and $_.MainWindowTitle -eq 'NiyaziSUGAR Proxy' } }
+            if (!$shown) { throw "Window did not open after the update from $old" }
+            $shown | Stop-Process -Force; $shown | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
+            "Update from $old installed and opened." | Tee-Object ci-step.txt
+          }
+      - name: Package with the official sing-box engine
+        shell: pwsh
+        run: |
+          Invoke-WebRequest 'https://github.com/SagerNet/sing-box/releases/download/v1.14.2/sing-box-1.14.2-windows-amd64.zip' -OutFile engine.zip
+          if ((Get-FileHash engine.zip).Hash -ne 'c2d8bfff918755808781dfdeeb8581b6c91eb3a243d9a7b55483cfc0c0684d32') { throw 'Engine checksum mismatch' }
+          Expand-Archive engine.zip engine-download
+          New-Item -ItemType Directory dist/engine | Out-Null
+          Copy-Item (Get-ChildItem engine-download -Filter sing-box.exe -Recurse | Select-Object -First 1).FullName dist/engine/sing-box.exe
+          & ./dist/engine/sing-box.exe check -c results/self.txt.config.json 2>&1 | Tee-Object ci-step.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Engine rejected the TUN configuration' }
+          Invoke-WebRequest 'https://raw.githubusercontent.com/SagerNet/sing-box/v1.14.2/LICENSE' -OutFile dist/engine/LICENSE
           Copy-Item KURULUM.txt dist/
-          Remove-Item dist/Tests.exe
-          Compress-Archive -Path dist/* -DestinationPath NiyazisugarProxy-Windows-x64.zip
+          Compress-Archive dist/* NiyazisugarProxy-Windows-x64.zip
+          $files = foreach ($name in 'NiyazisugarProxy.exe', 'version.txt') { [ordered]@{ name = $name; size = (Get-Item "dist/$name").Length; sha256 = (Get-FileHash "dist/$name").Hash.ToLowerInvariant() } }
+          [IO.File]::WriteAllText("$PWD\update.json", ([ordered]@{ schema = 2; version = (Get-Content dist/version.txt -Raw).Trim(); commit = $env:GITHUB_SHA; files = @($files) } | ConvertTo-Json -Depth 5))
+          Copy-Item results/smoke.txt.png app-window.png
       - uses: actions/upload-artifact@v4
         with:
-          name: NiyazisugarProxy-Windows-x64
+          name: NiyazisugarProxy
           path: |
-            dist/NiyazisugarProxy.exe
-            NiyazisugarScope.zip
             NiyazisugarProxy-Windows-x64.zip
-            ui-connection.png
-            ui-settings.png
-            ui-logs.png
-            ui-clients.png
+            update.json
+            results/*.png
       - name: Publish version if new
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $ErrorActionPreference = 'Stop'
-          $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path dist/NiyazisugarProxy.exe)).FileVersion
-          $parts = $version.Split('.')
-          $tag = 'v' + ($parts[0..2] -join '.')
+          $tag = 'v' + (Get-Content dist/version.txt -Raw).Trim()
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -eq 0) { Write-Host 'Version already published; assets were not replaced.'; exit 0 }
-          gh release create $tag dist/NiyazisugarProxy.exe NiyazisugarScope.zip NiyazisugarProxy-Windows-x64.zip ui-connection.png ui-settings.png ui-logs.png --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "NiyazisugarProxy $tag" --notes 'Windows desktop client with GitHub update checks. First installation: download and extract the Windows-x64 ZIP.'
+          gh release create $tag dist/NiyazisugarProxy.exe dist/version.txt update.json NiyazisugarProxy-Windows-x64.zip app-window.png --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "NiyaziSUGAR Proxy $tag" --notes 'İlk kurulum: NiyazisugarProxy-Windows-x64.zip dosyasını indirip bir klasöre çıkarın. Kurulu olanlar uygulama içinden güncellenir.'
           if ($LASTEXITCODE -ne 0) { throw 'Release failed' }
       - name: Show the failure on the run page
         if: failure()

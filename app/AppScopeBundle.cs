@@ -6,7 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 namespace NeviSocks {
 internal static class AppScopeBundle {
-    const string Commit="9c00ac2fbcd1b4b5a7405f423d2c751a64903538", ZipHash="618d8ac7569bca69585c1caecd69f905cff11efd116ea86b167e66e3493f5c87";
+    const string Commit="f530d18955f78d6195ac5f45e3e4ee9ce4bec2ad", ZipHash="618d8ac7569bca69585c1caecd69f905cff11efd116ea86b167e66e3493f5c87";
     static readonly string[] Parts={"part-00.b64","part-01.b64","part-02.b64","part-03.b64","part-04.b64"};
     static readonly UpdateFile[] Files={new UpdateFile{name="Dia2Lib.dll",size=59024,sha256="6c4cac68010fe032218efe5e9fcf46eef9f77bfaa5f3bd33f03c5ff77d5a8fac"},
 new UpdateFile{name="LICENSE",size=61349,sha256="14a0cb5214d536e4fdae6aa3f5696f981eeda106cd026e9794bba489ee79d628"},

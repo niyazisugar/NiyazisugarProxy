@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-& $csc /nologo /target:exe /out:dist/ScopeFixture.exe scope/fixture/Fixture.cs
+& $csc /nologo /target:exe /out:dist\ScopeFixture.exe scope\fixture\Fixture.cs
 if ($LASTEXITCODE -ne 0) { throw 'Fixture build failed' }
 function Network { (Get-NetRoute | Sort-Object InterfaceIndex,DestinationPrefix | Select-Object InterfaceIndex,DestinationPrefix,NextHop,RouteMetric | ConvertTo-Json -Compress) + (Get-DnsClientServerAddress | Select-Object InterfaceIndex,AddressFamily,ServerAddresses | ConvertTo-Json -Compress) }
 $before = Network

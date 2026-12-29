@@ -12,3 +12,9 @@ engine/
 .env*
 node_modules/
 .wrangler/
+scope-out/
+scope-manifest.json
+divert/
+bin/
+obj/
+ci-step.txt

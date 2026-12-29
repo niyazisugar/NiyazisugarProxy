@@ -112,3 +112,18 @@ yalnızca seçilen dosyalar yönlendirilir. Yanlış sunucu IP'si oyunu artık p
 v1.5.4: Launcher ve oyun güncellemeleri normal internetten iner (403 hatası giderildi).
 Oyun klasöründeki diğer programların oyun bağlantıları proxy'yi kullanır; web (80/443)
 bağlantıları normal internetten çıkar. Sunucu IP'si yazılıysa o adres hep proxy'den gider.
+
+v1.6.0 — Her cliente ayrı proxy
+- Bağlantı sayfasında + ile yeni client sekmesi açın (en çok 8). Her sekme kendi
+  proxysini, oyun dosyasını ve sunucu IP'sini hatırlar.
+- "Client başına ayrı proxy" açıkken: Bağlan'a basın, sekmede proxy seçin, Oyunu Aç'a
+  basın. Sonra diğer sekmeye geçip aynısını yapın. Aynı EXE birden çok açılabilir.
+- Yalnızca Oyunu Aç ile açılan clientler proxy kullanır. Elle açılan oyun normal
+  internetten bağlanır.
+- İlk kullanımda ek motor indirilir ve doğrulanır. İçindeki WinDivert ağ sürücüsüne
+  bazı antivirüsler veya oyun korumaları itiraz edebilir. O durumda seçeneği kapatıp
+  normal modu kullanın; normal mod değişmedi.
+- Bu modda yalnızca IPv4 TCP proxyden geçer. Web (80/443) normal internetten çıkar;
+  sunucu IP'si yazılıysa o adres hep proxyden gider.
+- Bağlantı durumunda anlık hız ve kalite görünür. TCP Testi, bir sunucuya doğrudan ve
+  proxy üzerinden bağlanmayı karşılaştırır.

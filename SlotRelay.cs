@@ -11,6 +11,7 @@ sealed class RelayStats {
     public int Verified;          // Open sessions that have received data back through the proxy.
     public int Open;              // Sessions the proxy accepted and that are still open.
     public long BytesUp,BytesDown;
+    public long SampledAt=DateTime.UtcNow.Ticks;
     public string LastError;      // Null after a later session succeeds.
 }
 

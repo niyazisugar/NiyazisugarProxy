@@ -11,7 +11,8 @@ class AppPreferences {
     public int WindowWidth {get;set;} public int WindowHeight {get;set;}
     public bool Light {get;set;} public int Accent {get;set;} public bool SecondEnabled {get;set;}
     public List<ServerProfile> Servers {get;set;}
-    public SlotPreference[] Slots {get;set;}
+    public SlotPreference[] Slots {get;set;} // Mirrors the active client, so an earlier version can still read this file.
+    public List<ClientTab> Clients {get;set;} public int ActiveClient {get;set;} public int NextClient {get;set;} public bool PerClientProxy {get;set;} public string TestTargets {get;set;}
     public AppPreferences(){LogAutoScroll=true;Servers=new List<ServerProfile>{new ServerProfile{Name="Sezar2",IP="185.128.114.39"}};Slots=new SlotPreference[]{new SlotPreference(),new SlotPreference()};}
     static string FilePath(){return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NiyazisugarProxy","preferences.json");}
     public static AppPreferences Load(){try{return LoadFrom(FilePath());}catch{return new AppPreferences();}}
